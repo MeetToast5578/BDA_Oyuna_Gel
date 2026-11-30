@@ -21,7 +21,7 @@
 .title {
   font-family: var(--font-display);
   font-size: 40px;
-  font-weight: 500;
+  font-weight: 700;
   line-height: 49px;
   letter-spacing: -0.01em;
   color: var(--color-heading);
@@ -58,7 +58,8 @@
 .sectionTitle {
   margin: 0;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 700;
+  text-transform: uppercase;
   color: var(--color-muted);
 }
 
@@ -258,7 +259,7 @@
 .stepValue {
   flex: 1;
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--color-heading);
   text-align: center;
 }
@@ -384,7 +385,7 @@
   border-radius: var(--radius-pill);
   background: var(--gradient-partner);
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--color-on-accent);
   vertical-align: 1px;
 }
@@ -436,7 +437,7 @@
   background: var(--color-chip);
   font-family: var(--font-display);
   font-size: 18px;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--color-heading);
 }
 

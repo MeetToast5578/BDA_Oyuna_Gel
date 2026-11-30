@@ -15,7 +15,7 @@
 .title {
   font-family: var(--font-display);
   font-size: 28px;
-  font-weight: 500;
+  font-weight: 700;
   line-height: 1.2;
   color: var(--color-heading);
 }
@@ -44,16 +44,30 @@
   flex-direction: column;
   gap: 12px;
   padding: 20px 22px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
+  border: 1px solid var(--color-primary-border-soft);
+  border-radius: var(--radius-md);
+  background: linear-gradient(165deg, var(--sport-tint), var(--color-surface) 60%);
   color: inherit;
   text-decoration: none;
-  transition: border-color var(--duration-fast) var(--ease-out);
+  transition:
+    border-color var(--duration-fast) ease,
+    box-shadow var(--duration-base) var(--ease-out),
+    transform var(--duration-base) var(--ease-out);
+}
+
+/* A sport-coloured bar along the top, like the game cards. */
+.board::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 4px;
+  background: linear-gradient(90deg, var(--sport-ink), var(--sport));
 }
 
 .board:hover {
-  border-color: color-mix(in srgb, var(--color-ink) 28%, transparent);
+  border-color: color-mix(in srgb, var(--sport-ink) 35%, transparent);
+  box-shadow: 0 18px 32px -18px color-mix(in srgb, var(--sport-ink) 50%, transparent);
+  transform: translateY(-2px);
 }
 
 .board:focus-visible {
@@ -65,9 +79,10 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  font-family: var(--font-display);
   font-size: 17px;
-  font-weight: 500;
-  color: var(--color-ink);
+  font-weight: 700;
+  color: var(--color-heading);
 }
 
 .list {
@@ -94,22 +109,23 @@
   height: 26px;
   border-radius: 50%;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 /* The same medal discs as the leaderboard. */
 .rank1 {
-  background: var(--podium-gold);
+  background: linear-gradient(135deg, #fff1c2, var(--podium-gold));
   color: var(--podium-gold-text);
+  box-shadow: 0 4px 10px -4px var(--podium-gold);
 }
 
 .rank2 {
-  background: var(--podium-silver);
+  background: linear-gradient(135deg, #f7f7fa, var(--podium-silver));
   color: var(--podium-silver-text);
 }
 
 .rank3 {
-  background: var(--podium-bronze);
+  background: linear-gradient(135deg, #f8dcc6, var(--podium-bronze));
   color: var(--podium-bronze-text);
 }
 
@@ -122,7 +138,7 @@
 }
 
 .points {
-  font-weight: 600;
+  font-weight: 700;
   color: var(--color-text);
   font-variant-numeric: tabular-nums;
 }

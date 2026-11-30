@@ -4,14 +4,42 @@
   flex-direction: column;
   min-width: 0;
   overflow: hidden;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-primary-border-soft);
+  border-radius: var(--radius-md);
   background: var(--color-surface);
-  transition: border-color var(--duration-fast) var(--ease-out);
+  box-shadow: var(--shadow-card);
+  transition:
+    box-shadow 0.3s var(--ease-out),
+    transform 0.3s var(--ease-out),
+    border-color 0.2s ease;
+}
+
+/* The sport's colour runs along the top edge and fills the progress bar. */
+.card {
+  --progress-fill: linear-gradient(90deg, var(--sport), var(--sport-ink));
+}
+
+.card::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  height: 4px;
+  background: linear-gradient(90deg, var(--sport-ink), var(--sport), var(--color-violet));
+  pointer-events: none;
 }
 
 .card:hover {
-  border-color: color-mix(in srgb, var(--color-ink) 28%, transparent);
+  transform: translateY(-4px);
+  border-color: color-mix(in srgb, var(--sport-ink) 35%, transparent);
+  box-shadow:
+    0 24px 40px -16px color-mix(in srgb, var(--sport-ink) 38%, transparent),
+    0 4px 12px rgba(0, 0, 0, 0.03);
+}
+
+.card:active {
+  transform: translateY(-1px) scale(0.995);
+  transition-duration: 0.1s;
 }
 
 .media {
@@ -21,14 +49,35 @@
   background: var(--color-track);
 }
 
+/* The cover leans in a little on hover. */
+.media img {
+  transition: transform 0.6s var(--ease-out);
+}
+
+.card:hover .media img {
+  transform: scale(1.05);
+}
+
+.join {
+  transition:
+    background-color 0.15s ease,
+    transform 0.2s var(--ease-out),
+    box-shadow 0.2s ease;
+}
+
+.join:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 16px -8px color-mix(in srgb, var(--color-primary) 70%, transparent);
+}
+
 .badges {
   position: absolute;
-  top: 12px;
-  right: 12px;
-  left: 12px;
+  top: 16px;
+  right: 16px;
+  left: 16px;
   display: flex;
   flex-wrap: wrap;
-  justify-content: flex-start;
+  justify-content: flex-end;
   gap: 6px;
 }
 
@@ -36,15 +85,15 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 12px;
-  padding: 20px;
+  gap: 9.5px;
+  padding: 23px 24px 24px;
 }
 
 .title {
-  font-size: 18px;
-  font-weight: 500;
-  line-height: 24px;
-  color: var(--color-ink);
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 24.7px;
+  color: var(--color-title);
   overflow-wrap: anywhere;
 }
 
@@ -104,18 +153,17 @@
   display: flex;
   justify-content: space-between;
   gap: 8px;
-  font-size: 13px;
-  line-height: 18px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 16px;
 }
 
 .count {
-  font-variant-numeric: tabular-nums;
-  color: var(--color-muted);
+  color: var(--color-subtle);
 }
 
 .remaining {
-  font-weight: 500;
-  color: var(--color-accent-ink);
+  color: var(--color-success-text);
 }
 
 .remainingNone {
@@ -158,7 +206,7 @@
 }
 
 .hostLink:hover {
-  color: var(--color-ink);
+  color: var(--color-primary);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -206,13 +254,13 @@
 
   .badges > * {
     height: 20px;
-    padding: 0 6px;
-    font-size: 11px;
+    padding: 0 7px;
+    font-size: 10px;
   }
 
   .body {
-    gap: 8px;
-    padding: 12px 16px 16px;
+    gap: 6px;
+    padding: 12px 14px 14px;
   }
 
   .title {
@@ -227,7 +275,7 @@
   }
 
   .progress {
-    gap: 4px;
+    gap: 5px;
   }
 
   .footer {
@@ -238,7 +286,7 @@
   /* Narrower actions leave the host's name readable beside them. */
   .action > a,
   .action > button {
-    padding-inline: 12px;
+    padding-inline: 14px;
     font-size: 13px;
   }
 }

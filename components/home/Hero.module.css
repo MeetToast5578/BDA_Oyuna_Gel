@@ -1,83 +1,257 @@
-/* Split hero: text on the left, the live game ticket on the right, on the plain page background. */
 .hero {
-  padding-block: 80px 64px;
+  --focus-ring: var(--focus-ring-on-dark);
+  position: relative;
+  overflow: hidden;
+  padding: 64px 0 28px;
+  /* A mesh: the three sport colours glow from the corners over the brand gradient. */
+  background:
+    radial-gradient(55% 60% at 92% 8%, color-mix(in srgb, var(--sport-football) 40%, transparent), transparent 70%),
+    radial-gradient(45% 55% at 4% 96%, color-mix(in srgb, var(--sport-basketball) 40%, transparent), transparent 70%),
+    radial-gradient(40% 40% at 70% 100%, color-mix(in srgb, var(--sport-tennis) 24%, transparent), transparent 70%),
+    var(--hero-gradient);
+  color: #fff;
 }
 
-.inner {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 64px;
+/*
+ * Two soft blooms drifting slowly behind the content. Only `transform` animates, so it stays on the
+ * compositor and costs no layout or paint.
+ */
+.hero::before,
+.hero::after {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  width: 560px;
+  height: 560px;
+  border-radius: 50%;
+  pointer-events: none;
+  filter: blur(40px);
+  opacity: 0.55;
+}
+
+.hero::before {
+  top: -220px;
+  left: -160px;
+  background: radial-gradient(circle, color-mix(in srgb, var(--color-violet) 70%, transparent), transparent 65%);
+  animation: drift 18s ease-in-out infinite alternate;
+}
+
+.hero::after {
+  right: -200px;
+  bottom: 120px;
+  background: radial-gradient(circle, color-mix(in srgb, var(--color-accent) 45%, transparent), transparent 65%);
+  animation: drift 22s ease-in-out -6s infinite alternate-reverse;
+}
+
+@keyframes drift {
+  to {
+    transform: translate(140px, 80px) scale(1.15);
+  }
+}
+
+/* 12-column / 100px grid of 1px white lines at 6% opacity. */
+.grid {
+  position: absolute;
+  inset: 0;
+  opacity: 0.06;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, #fff 1px, transparent 1px),
+    linear-gradient(to bottom, #fff 1px, transparent 1px);
+  background-size:
+    calc(100% / 12) 100%,
+    100% 100px;
+  background-position: -1px 0, 0 -32px;
 }
 
 .content {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
   gap: 24px;
-  max-width: 600px;
+  max-width: calc(691px + 2 * var(--gutter));
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+  text-align: center;
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border: 1px solid rgba(222, 227, 214, 0.2);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-primary-night) 25%, transparent);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--hero-text-soft);
+}
+
+.eyebrowDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-accent);
 }
 
 .title {
-  font-size: 60px;
-  font-weight: 500;
-  line-height: 1.04;
-  letter-spacing: -0.03em;
-  color: var(--color-ink);
-  text-wrap: balance;
+  font-family: var(--font-display);
+  font-size: 46px;
+  font-weight: 700;
+  line-height: 48.76px;
+  letter-spacing: -0.01em;
+}
+
+.highlight {
+  font-style: normal;
+  color: var(--color-accent);
+  /* Warm gradient text that slowly slides; plain accent where background-clip text is missing. */
+  background: linear-gradient(90deg, var(--color-accent), #ff8a65, var(--sport-tennis), var(--color-accent)) 0 0 / 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: slide-gradient 8s linear infinite;
+}
+
+@keyframes slide-gradient {
+  to {
+    background-position: 300% 0;
+  }
+}
+
+/* Three sport balls floating in the margins on wide screens. */
+.balls {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.ball {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--sport) 28%, rgba(255, 255, 255, 0.08));
+  box-shadow: 0 18px 40px -18px var(--sport);
+  color: var(--sport);
+  backdrop-filter: blur(6px);
+  animation: float 6s ease-in-out infinite alternate;
+}
+
+.ball:nth-child(1) {
+  top: 70px;
+  left: max(24px, calc(50% - 560px));
+}
+
+.ball:nth-child(2) {
+  top: 190px;
+  right: max(24px, calc(50% - 560px));
+  animation-delay: -2s;
+}
+
+.ball:nth-child(3) {
+  top: 300px;
+  left: max(56px, calc(50% - 500px));
+  width: 58px;
+  height: 58px;
+  animation-delay: -4s;
+}
+
+.ball:nth-child(3) img {
+  width: 32px;
+  height: 32px;
+}
+
+@keyframes float {
+  to {
+    transform: translateY(-16px) rotate(14deg);
+  }
+}
+
+@media (max-width: 1100px) {
+  .balls {
+    display: none;
+  }
 }
 
 .lead {
-  max-width: 36rem;
-  font-size: 19px;
-  line-height: 28px;
-  color: var(--color-text);
+  max-width: 520px;
+  font-size: 17px;
+  line-height: 26.35px;
+  color: var(--hero-text-soft);
 }
 
 .actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 8px;
+  justify-content: center;
+  gap: 24px;
 }
 
-.visual {
-  display: flex;
-  justify-content: flex-end;
-  min-width: 0;
+/* The copy rises in one line after another on first paint. */
+.content > * {
+  animation: rise 0.6s var(--ease-out) backwards;
 }
 
-@media (max-width: 1023px) {
-  .inner {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 40px;
+.content > :nth-child(2) {
+  animation-delay: 0.06s;
+}
+
+.content > :nth-child(3) {
+  animation-delay: 0.12s;
+}
+
+.content > :nth-child(4) {
+  animation-delay: 0.18s;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0.01; /* not 0: see fade-up in globals.css */
+    transform: translateY(14px);
   }
+}
 
-  .visual {
-    justify-content: flex-start;
+.eyebrowDot {
+  animation: pulse 2.4s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--color-accent) 25%, transparent);
   }
 }
 
 @media (max-width: 600px) {
   .hero {
-    padding-block: 48px 40px;
+    padding-top: 40px;
+  }
+
+  .content {
+    gap: 18px;
   }
 
   .title {
-    font-size: 40px;
-    letter-spacing: -0.02em;
+    font-size: 32px;
+    line-height: 1.15;
   }
 
   .lead {
-    font-size: 17px;
-    line-height: 26px;
+    font-size: 15.5px;
+    line-height: 1.6;
   }
 
   .actions {
-    width: 100%;
-  }
-
-  .actions > * {
-    flex: 1 1 auto;
+    flex-direction: column;
+    align-self: stretch;
+    gap: 12px;
   }
 }

@@ -40,7 +40,7 @@ async function SessionActions() {
 
   if (!user) {
     return (
-      <Link href="/login" className={styles.login}>
+      <Link href="/login" className={buttonClass('outlineDark', 'md')}>
         Daxil ol
       </Link>
     )

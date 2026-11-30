@@ -17,7 +17,7 @@ export default function Image() {
           justifyContent: 'center',
           gap: 24,
           padding: 72,
-          background: '#1c1c1f',
+          background: '#3525cd',
           color: '#ffffff',
         }}
       >

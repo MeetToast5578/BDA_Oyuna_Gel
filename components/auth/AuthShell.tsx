@@ -61,6 +61,8 @@ export function AuthShell({
 }) {
   return (
     <section className={styles.shell} aria-labelledby="auth-title">
+      <div className={styles.grid} aria-hidden="true" />
+      <div className={styles.glow} aria-hidden="true" />
       <div className={styles.container}>
         <div className={styles.head}>
           {eyebrow && <p className={styles.eyebrow}>{eyebrow}</p>}

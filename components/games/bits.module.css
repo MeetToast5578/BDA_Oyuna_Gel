@@ -1,23 +1,24 @@
-/* Badges: small solid tags. The ball icon says which sport; colour stays out of the chrome. */
+/* Badges */
 .badge {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   height: 24px;
-  padding: 0 8px;
-  border: 1px solid var(--color-border);
-  border-radius: 6px;
-  background: var(--color-surface);
-  font-family: var(--font-body);
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 16px;
+  padding: 0 12px;
+  border: 0.5px solid transparent;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 16.5px;
   white-space: nowrap;
-  color: var(--color-text);
+  backdrop-filter: blur(4px);
 }
 
 .sport {
-  color: var(--color-ink);
+  background: color-mix(in srgb, var(--sport) 30%, rgba(255, 255, 255, 0.78));
+  border-color: color-mix(in srgb, var(--sport) 55%, #fff);
+  color: var(--color-badge-text);
 }
 
 .sportIcon {
@@ -25,21 +26,26 @@
 }
 
 .sportSolid {
+  /* Opaque, so the blur would be invisible — and it is costly inside the scrolling carousel. */
+  backdrop-filter: none;
+  background: var(--gradient-sport);
+  color: var(--color-badge-text);
   height: auto;
-  padding: 6px 8px;
+  padding: 8px;
   line-height: 1;
-  color: var(--color-ink);
 }
 
 .partner {
-  border-color: transparent;
-  background: var(--color-accent);
+  backdrop-filter: none;
+  background: var(--gradient-partner);
   color: var(--color-on-accent);
 }
 
 .level {
-  border-color: var(--level-border);
+  /* Opaque like .sportSolid: nothing shows through to blur. */
+  backdrop-filter: none;
   background: var(--level-bg);
+  border-color: var(--level-border);
   color: var(--level-text);
 }
 
@@ -63,7 +69,7 @@
 .fill {
   height: 100%;
   border-radius: inherit;
-  background: var(--progress-fill, var(--color-ink));
+  background: var(--progress-fill, var(--color-success));
   transform-origin: left center;
   transition: width 0.5s var(--ease-out);
   animation: fill-in 0.9s var(--ease-out) 0.15s backwards;
@@ -118,26 +124,4 @@
 .more {
   color: var(--more-color, var(--color-muted));
   background: var(--more-bg, var(--color-chip));
-}
-
-/* Player slots (PlayerSlots): one dot per place, filled ink for taken, a ring for open. */
-.slots {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--slot-gap, 4px);
-}
-
-.slotTaken,
-.slotOpen {
-  width: var(--slot-size, 10px);
-  height: var(--slot-size, 10px);
-  border-radius: 50%;
-}
-
-.slotTaken {
-  background: var(--slot-fill, var(--color-ink));
-}
-
-.slotOpen {
-  box-shadow: inset 0 0 0 1.5px var(--slot-ring, color-mix(in srgb, var(--color-ink) 50%, transparent));
 }

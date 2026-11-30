@@ -1,13 +1,13 @@
 .carousel {
-  /* One ticket at a time, as wide as the hero's right column. */
-  --slide-w: min(480px, calc(100vw - 2 * var(--gutter)));
-  --slide-gap: 24px;
-  --side-scale: 1;
+  --slide-w: min(512px, calc(100vw - 72px));
+  --slide-gap: 32px;
+  --side-scale: 0.777;
   /* How far a neighbour slides inwards: the width it lost by shrinking, halved (one per side). */
   --side-pull: calc((1 - var(--side-scale)) * var(--slide-w) / 2);
   position: relative;
-  width: var(--slide-w);
-  max-width: 100%;
+  /* Above the hero's background blooms. */
+  z-index: 1;
+  margin-top: 40px;
 }
 
 .track {
@@ -16,7 +16,7 @@
   align-items: center;
   gap: var(--slide-gap);
   margin: 0;
-  padding: 4px 0;
+  padding: 12px calc(50% - var(--slide-w) / 2);
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scroll-snap-type: x mandatory;
@@ -80,28 +80,27 @@
   }
 }
 
-/* Ticket: the game on top, a tear line, then the stub with places and the join button. */
+/* Edge fade: masks the cards themselves, so it blends into whatever part of the hero gradient is behind. */
+.viewport {
+  --fade: min(352px, 22vw);
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent);
+}
+
+/* Ticket */
 .ticket {
-  --notch: 10px;
   position: relative;
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-xl);
-  background: var(--color-surface);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
-  transition: border-color var(--duration-fast) var(--ease-out);
-}
-
-.ticket:hover {
-  border-color: color-mix(in srgb, var(--color-ink) 24%, transparent);
-}
-
-.ticketMain {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  padding: 24px 24px 20px;
+  gap: 8px;
+  padding: 24px;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  background: var(--glass-bg);
+  transition:
+    border-color 0.25s ease,
+    background-color 0.25s ease,
+    scale 0.25s var(--ease-out);
 }
 
 .ticketTop {
@@ -112,51 +111,70 @@
 }
 
 .when {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--color-primary-night) 40%, transparent);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--color-accent);
+}
+
+.whenDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-accent);
+}
+
+.ticketBody {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.info {
   display: flex;
   flex-direction: column;
   gap: 4px;
-}
-
-.day {
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 20px;
-  color: var(--color-accent-ink);
-}
-
-/* The moment: kick-off time set large, like the time on a match ticket. */
-.time {
-  font-size: 56px;
-  font-weight: 500;
-  line-height: 1;
-  letter-spacing: -0.03em;
-  font-variant-numeric: tabular-nums;
-  color: var(--color-ink);
 }
 
 .meta {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
 }
 
 .ticketTitle {
-  font-size: 18px;
-  font-weight: 500;
-  line-height: 24px;
-  color: var(--color-ink);
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.25;
 }
 
 /*
  * The title link covers the whole ticket, so the card is clickable rather than just its title —
- * the same stretched-link pattern the game cards use. The stub's controls sit above it.
+ * the same stretched-link pattern the game cards use. `.join` sits above it so "Qoşul" still wins.
+ * `.ticket` must stay positioned: without scroll-driven animations it has no transform to make it
+ * a containing block, and the overlay would stretch over the carousel instead.
  */
 .ticketTitle a::after {
   content: '';
   position: absolute;
   inset: 0;
   z-index: 1;
-  border-radius: var(--radius-xl);
+  border-radius: var(--radius-md);
+}
+
+/* `scale`, not `transform`: the focus animation owns `transform`, and the two compose. The track's
+   12px block padding leaves room for the grown card. */
+.ticket:hover {
+  border-color: rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.2);
+  scale: 1.03;
 }
 
 .ticketTitle a:focus-visible {
@@ -169,41 +187,9 @@
 }
 
 .ticketSub {
-  font-size: 14px;
-  line-height: 20px;
-  color: var(--color-muted);
-}
-
-/* Dashed tear line with a half-circle notch cut into each edge, in the page colour. */
-.stub {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  padding: 20px 24px 24px;
-  border-top: 1.5px dashed var(--color-border);
-}
-
-.stub::before,
-.stub::after {
-  content: '';
-  position: absolute;
-  top: calc(var(--notch) * -1 - 1px);
-  width: calc(var(--notch) * 2);
-  height: calc(var(--notch) * 2);
-  border-radius: 50%;
-  background: var(--color-page);
-  box-shadow: inset 0 0 0 1px var(--color-border);
-  clip-path: inset(0 0 0 50%);
-}
-
-.stub::before {
-  left: calc(var(--notch) * -1 - 1px);
-}
-
-.stub::after {
-  right: calc(var(--notch) * -1 - 1px);
-  clip-path: inset(0 50% 0 0);
+  font-size: 13.5px;
+  line-height: 1.3;
+  color: rgba(255, 255, 255, 0.85);
 }
 
 .attendance {
@@ -212,32 +198,27 @@
   gap: 8px;
 }
 
-.slots {
-  --slot-size: 12px;
-  --slot-gap: 6px;
-}
-
 .attendanceText {
   display: flex;
   align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  font-size: 14px;
-  line-height: 20px;
+  gap: 4px;
 }
 
 .count {
-  font-variant-numeric: tabular-nums;
-  color: var(--color-muted);
-}
-
-.left {
-  font-weight: 500;
-  color: var(--color-accent-ink);
+  font-family: var(--font-display);
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1.2;
 }
 
 .of {
-  color: var(--color-muted);
+  font-size: 15px;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.progress {
+  --progress-track: rgba(255, 255, 255, 0.15);
+  --progress-fill: var(--color-accent);
 }
 
 .ticketFooter {
@@ -245,50 +226,58 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  min-height: 40px;
+  min-height: 36px;
 }
 
 /* The avatar row opens the players list, so it too sits above the ticket's stretched link. */
 .players {
   z-index: 2;
+  --trigger-hover: rgba(255, 255, 255, 0.14);
+  --trigger-ring: var(--focus-ring-on-dark);
 }
 
 .join {
   position: relative;
   z-index: 2;
-  min-width: 120px;
+  width: 139px;
   margin-left: auto;
+  padding: 12px;
+  font-size: 14px;
 }
 
 /* Controls */
 .controls {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin-top: 16px;
+  justify-content: center;
+  gap: 24px;
+  margin-top: 13px;
 }
 
 .arrow {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
-  color: var(--color-ink);
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 24px;
+  background: rgba(222, 227, 214, 0.1);
   transition:
-    background-color var(--duration-fast) var(--ease-out),
-    transform var(--duration-fast) var(--ease-out);
+    background-color 0.15s ease,
+    transform 0.2s var(--ease-out);
 }
 
 .arrow:hover {
-  background: var(--color-primary-soft);
+  background: rgba(222, 227, 214, 0.22);
 }
 
 .arrow:active {
-  transform: scale(0.97);
+  transform: scale(0.92);
+}
+
+.flip {
+  transform: scaleX(-1);
 }
 
 .dots {
@@ -302,7 +291,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 20px;
+  width: 24px;
   height: 24px;
   padding: 0;
   border: 0;
@@ -311,19 +300,22 @@
 
 .dot::before {
   content: '';
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--color-ink) 20%, transparent);
-  transition: background-color var(--duration-fast) var(--ease-out);
+  width: 12px;
+  height: 12px;
+  border-radius: 6px;
+  background: rgba(222, 227, 214, 0.15);
+  transition:
+    width 0.25s ease,
+    background-color 0.25s ease;
 }
 
 .dot:hover::before {
-  background: color-mix(in srgb, var(--color-ink) 45%, transparent);
+  background: rgba(222, 227, 214, 0.4);
 }
 
 .dot[aria-current='true']::before {
-  background: var(--color-ink);
+  width: 12px;
+  background: var(--color-accent);
 }
 
 /* Loading placeholder: a static row with the middle ticket centred and the neighbours shrunk, as the
@@ -334,15 +326,18 @@
 
 .skeletonTrack {
   display: flex;
-  padding-block: 4px;
+  align-items: center;
+  justify-content: center;
+  gap: var(--slide-gap);
+  padding-block: 12px;
   overflow: hidden;
 }
 
 .skeletonTicket {
   flex: 0 0 var(--slide-w);
-  min-height: 340px;
+  min-height: 247px;
   justify-content: space-between;
-  padding: 24px;
+  animation: none;
 }
 
 .skeletonTicket[data-side='true'] {
@@ -370,15 +365,30 @@
 }
 
 @media (max-width: 600px) {
-  .ticketMain {
-    padding: 20px 20px 16px;
+  .carousel {
+    --slide-gap: 12px;
+    --side-scale: 0.92;
+    margin-top: 32px;
   }
 
-  .stub {
-    padding: 16px 20px 20px;
+  .ticket {
+    padding: 20px;
   }
 
-  .time {
-    font-size: 44px;
+  .ticketTitle {
+    font-size: 17px;
+  }
+
+  .count {
+    font-size: 28px;
+  }
+
+  .join {
+    width: auto;
+    padding-inline: 20px;
+  }
+
+  .controls {
+    gap: 12px;
   }
 }

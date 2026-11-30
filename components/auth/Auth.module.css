@@ -8,6 +8,37 @@
   color: #fff;
 }
 
+.grid {
+  position: absolute;
+  inset: 0;
+  opacity: 0.06;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, #fff 1px, transparent 1px),
+    linear-gradient(to bottom, #fff 1px, transparent 1px);
+  background-size:
+    calc(100% / 12) 100%,
+    100% 104px;
+}
+
+.glow {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 352px;
+  height: 100%;
+  background: linear-gradient(to right, var(--color-primary-hover), transparent);
+  pointer-events: none;
+  animation: breathe 7s ease-in-out infinite alternate;
+}
+
+@keyframes breathe {
+  to {
+    opacity: 0.55;
+    transform: translateX(-40px);
+  }
+}
+
 .head > * {
   animation: rise 0.55s var(--ease-out) backwards;
 }
@@ -46,14 +77,16 @@
 
 .eyebrow {
   font-size: 12.5px;
-  font-weight: 600;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   color: var(--color-accent);
 }
 
 .title {
   font-family: var(--font-display);
   font-size: 40px;
-  font-weight: 500;
+  font-weight: 700;
   line-height: 46px;
   letter-spacing: -0.01em;
 }

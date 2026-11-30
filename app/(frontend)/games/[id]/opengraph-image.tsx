@@ -34,7 +34,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
           flexDirection: 'column',
           justifyContent: 'space-between',
           padding: 72,
-          background: '#1c1c1f',
+          background: '#3525cd',
           color: '#ffffff',
         }}
       >
@@ -59,7 +59,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
               padding: '14px 28px',
               borderRadius: 999,
               background: '#ffffff',
-              color: '#1c1c1f',
+              color: '#3525cd',
               fontSize: 36,
               fontWeight: 700,
             }}
