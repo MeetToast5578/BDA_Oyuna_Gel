@@ -22,6 +22,23 @@
   text-align: center;
 }
 
+/* The floodlight: a soft light that follows the pointer across the band (--mx/--my from MotionLayer). */
+.band::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(320px circle at var(--mx, 50%) var(--my, 30%), rgba(255, 244, 214, 0.22), transparent 70%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .band:hover::before {
+    opacity: 1;
+  }
+}
+
 .title {
   position: relative;
   font-family: var(--font-display);

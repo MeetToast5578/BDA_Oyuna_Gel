@@ -38,7 +38,7 @@ export async function MonthTop() {
       </div>
       <div className={styles.boards}>
         {boards.map(({ sport, top }) => (
-          <Link key={sport} href={`/leaderboard?sport=${sport}&period=month`} className={styles.board} data-sport={sport}>
+          <Link key={sport} href={`/leaderboard?sport=${sport}&period=month`} className={styles.board} data-sport={sport} data-spotlight>
             <h3 className={styles.sport}>
               <SportIcon sport={sport} size={20} /> {SPORT_LABELS[sport]}
             </h3>

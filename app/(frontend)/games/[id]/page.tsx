@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
-import { cache, Suspense } from 'react'
+import { cache, Suspense, ViewTransition } from 'react'
 
 import { Avatar, LevelBadge, ProgressBar, SportBadge } from '@/components/games/bits'
 import { BackLink } from '@/components/games/BackLink'
@@ -10,6 +10,7 @@ import { DeclineClub } from '@/components/games/DeclineClub'
 import { HostInvites } from '@/components/games/HostInvites'
 import styles from '@/components/games/GameDetail.module.css'
 import { JoinPanel } from '@/components/games/JoinPanel'
+import { KickoffRing } from '@/components/games/KickoffRing'
 import { PlayersButton } from '@/components/games/PlayersButton'
 import { ResultPanel } from '@/components/games/ResultPanel'
 import { ShareButton } from '@/components/games/ShareButton'
@@ -103,13 +104,18 @@ async function GameDetailContent({ params, searchParams }: Props) {
       <div className={styles.column}>
         <section className={styles.card} aria-labelledby="game-title">
           <div className={styles.cover}>
-            <CoverImage
-              src={game.coverImage.fullUrl}
-              fallbackSrc={game.coverImage.fallbackUrl}
-              alt=""
-              sizes="(max-width: 859px) 100vw, 701px"
-              priority
-            />
+            {/* Same name as the game card's photo: opening a card morphs its photo into this one. */}
+            <ViewTransition name={`game-cover-${game.id}`} share="morph" default="none">
+              <div className={styles.coverPhoto}>
+                <CoverImage
+                  src={game.coverImage.fullUrl}
+                  fallbackSrc={game.coverImage.fallbackUrl}
+                  alt=""
+                  sizes="(max-width: 859px) 100vw, 701px"
+                  priority
+                />
+              </div>
+            </ViewTransition>
             <div className={styles.coverBadges}>
               <SportBadge sport={game.sport} label={game.sportLabel} />
               <LevelBadge level={game.level} label={game.levelLabel} />
@@ -143,6 +149,7 @@ async function GameDetailContent({ params, searchParams }: Props) {
                 </li>
               )}
             </ul>
+            {upcoming && <KickoffRing startsAt={game.startsAt} />}
           </div>
         </section>
 
@@ -155,7 +162,8 @@ async function GameDetailContent({ params, searchParams }: Props) {
             <span className={styles.headlineOf}>/ {game.maxCount} iştirakçı</span>
           </p>
           <ProgressBar value={game.currentCount} max={game.maxCount} label="Doluluq" className={styles.progress} />
-          <div className={styles.avatars}>
+          {/* data-players-target: where a new player's avatar flies to after "Qoşul" (JoinPanel). */}
+          <div className={styles.avatars} data-players-target>
             {participants.total > 0 ? (
               <PlayersButton
                 gameId={game.id}

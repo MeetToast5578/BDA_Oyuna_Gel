@@ -6,6 +6,7 @@ import { GamesSectionSkeleton, TicketCarouselSkeleton } from '@/components/games
 import { Hero } from '@/components/home/Hero'
 import { ClosingCta } from '@/components/home/ClosingCta'
 import { HeroStats, HeroStatsSkeleton } from '@/components/home/HeroStats'
+import { GameTicker } from '@/components/home/GameTicker'
 import { HowItWorks } from '@/components/home/HowItWorks'
 import { MonthTop } from '@/components/home/MonthTop'
 import { TicketCarousel } from '@/components/home/TicketCarousel'
@@ -28,6 +29,13 @@ async function FeaturedCarousel() {
   await connection()
   const featured = await getFeaturedGames(DEFAULT_CITY, FEATURED_LIMIT)
   return featured.length > 0 ? <TicketCarousel games={featured} /> : null
+}
+
+/** The next open games as a running strip; only worth showing with a few of them. */
+async function UpcomingTicker() {
+  await connection()
+  const featured = await getFeaturedGames(DEFAULT_CITY, FEATURED_LIMIT)
+  return featured.length >= 3 ? <GameTicker games={featured} /> : null
 }
 
 /** The grid is filtered by `?sport=`, which only exists at request time. */
@@ -72,6 +80,10 @@ export default function HomePage({ searchParams }: { searchParams: SearchParams 
         }
       >
         <OpenGames searchParams={searchParams} />
+      </Suspense>
+      {/* Decoration over data the carousel already shows, so it simply appears when ready. */}
+      <Suspense fallback={null}>
+        <UpcomingTicker />
       </Suspense>
       {/* Nothing until this month has a result, so no placeholder either. */}
       <Suspense fallback={null}>

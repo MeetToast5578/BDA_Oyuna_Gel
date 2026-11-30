@@ -65,6 +65,12 @@
   pointer-events: none;
 }
 
+/* The photo's own box, so the morph from a game card (ViewTransition) moves just the photo. */
+.coverPhoto {
+  position: absolute;
+  inset: 0;
+}
+
 .coverBadges {
   position: absolute;
   top: 16px;
@@ -309,6 +315,37 @@ a.phone:hover {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-2);
+}
+
+/* The share and tick icons stacked; after a copy the tick spins in and the button turns green. */
+.shareIcon {
+  display: inline-grid;
+}
+
+.shareIcon > * {
+  grid-area: 1 / 1;
+  transition:
+    opacity 0.2s ease,
+    transform 0.35s var(--ease-spring);
+}
+
+.shareIcon > :last-child {
+  opacity: 0;
+  transform: scale(0.4) rotate(-45deg);
+}
+
+.share .copied {
+  background: var(--color-success-text);
+}
+
+.copied .shareIcon > :first-child {
+  opacity: 0;
+  transform: scale(0.4) rotate(45deg);
+}
+
+.copied .shareIcon > :last-child {
+  opacity: 1;
+  transform: none;
 }
 
 .shareLabel {

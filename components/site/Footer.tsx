@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { Icon } from '@/components/ui/Icon'
 import styles from './Footer.module.css'
 import { AnalyticsSettings } from './Analytics'
+import { PixelTrail } from './PixelTrail'
 
 /** OyunaGəl's own channels; also listed on the contact page. */
 export const SOCIAL_LINKS = [
@@ -26,6 +27,8 @@ export async function Footer() {
 
   return (
     <footer className={styles.footer}>
+      {/* Squares light up in the sport colours behind the mouse (desktop only). */}
+      <PixelTrail />
       <div className={styles.inner}>
         <div className={styles.top}>
           <div className={styles.brand}>

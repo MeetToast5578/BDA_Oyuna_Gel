@@ -330,6 +330,32 @@
   background: var(--color-primary-tint);
 }
 
+/* The bell swings once on hover, like it's ringing. */
+.bell svg {
+  transform-origin: 50% 12%;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .bell:hover svg {
+    animation: bell-ring 0.7s var(--ease-out);
+  }
+}
+
+@keyframes bell-ring {
+  20% {
+    transform: rotate(-16deg);
+  }
+  40% {
+    transform: rotate(12deg);
+  }
+  60% {
+    transform: rotate(-7deg);
+  }
+  80% {
+    transform: rotate(3deg);
+  }
+}
+
 .bell:focus-visible {
   outline: 3px solid var(--focus-ring);
   outline-offset: 2px;
@@ -355,7 +381,9 @@
 }
 
 /* Unread notices: a count on the corner of the bell. */
+/* Pops in when the page loads with unread notices. */
 .badge {
+  animation: badge-pop 0.5s 0.3s var(--ease-spring) backwards;
   position: absolute;
   top: -4px;
   right: -4px;
@@ -448,4 +476,10 @@
 
 .menuSession .user {
   padding-right: 14px;
+}
+
+@keyframes badge-pop {
+  from {
+    transform: scale(0);
+  }
 }

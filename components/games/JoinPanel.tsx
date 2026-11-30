@@ -3,7 +3,7 @@
 import { trackAction } from '@/lib/analytics'
 
 import { usePathname, useRouter } from 'next/navigation'
-import { useEffect, useId, useRef, useState, useTransition, type CSSProperties } from 'react'
+import { useEffect, useId, useRef, useState, useTransition } from 'react'
 
 import { ApiError, apiFetch, postJson } from '@/lib/api-client'
 import type { CurrentUser, GameDetail } from '@/lib/api-types'
@@ -18,7 +18,7 @@ import { buttonClass } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import form from '@/components/ui/form.module.css'
 import { Icon } from '@/components/ui/Icon'
-import { SportIcon } from './bits'
+import { confettiBurst, flyAvatar, initialsOf } from '@/lib/celebrate'
 import { Modal } from '@/components/ui/Modal'
 import { PhoneInput } from '@/components/ui/PhoneInput'
 import { PhoneProfileNote } from '@/components/ui/PhoneProfileNote'
@@ -26,8 +26,6 @@ import styles from './JoinPanel.module.css'
 import { LeaveGame } from './LeaveGame'
 import { STATUS_LABELS } from './sports'
 
-/** Where each ball of the join burst lands, in px from the tick. */
-const BURST = [[-56, -30], [-30, -52], [8, -60], [44, -44], [60, -10], [-62, 6]]
 
 /** Errors after which the page data is stale (spot taken, already a player, game closed). */
 const REFRESH_ON = new Set(['ALREADY_JOINED', 'GAME_FULL', 'GAME_NOT_JOINABLE', 'SIDE_FULL'])
@@ -83,6 +81,7 @@ export function JoinPanel({
   const joined = game.viewer.joined || justJoined
   // The "Qoşul" button is gone once joined; focus moves to the message that replaces it.
   const joinedNote = useRef<HTMLParagraphElement>(null)
+  const checkRef = useRef<HTMLSpanElement>(null)
   useEffect(() => {
     if (justJoined) joinedNote.current?.focus()
   }, [justJoined])
@@ -173,6 +172,15 @@ export function JoinPanel({
       })
       setJustJoined(true)
       trackAction('game_joined', game.sport)
+      // Once the tick has rendered: confetti from it, and the player's avatar flies into the list.
+      const joinedAs = name
+      requestAnimationFrame(() => {
+        const tick = checkRef.current?.getBoundingClientRect()
+        if (!tick) return
+        confettiBurst(tick.left + tick.width / 2, tick.top + tick.height / 2, game.sport)
+        // Into the players list when it is on screen, else up to the profile chip ("your games").
+        void flyAvatar(tick, [document.querySelector('[data-players-target]'), document.querySelector('header a[href="/profile"]')], initialsOf(joinedAs))
+      })
       setLeftMessage('')
       setOpen(false)
       // Brings in the new player count and the host's phone, which only joined players see. When the
@@ -234,15 +242,8 @@ export function JoinPanel({
       ) : joined ? (
         <>
           <p ref={joinedNote} tabIndex={-1} className={`${styles.state} ${styles.joined}`} role={justJoined ? 'status' : undefined}>
-            <span className={`${styles.check} ${justJoined ? styles.checkPop : ''}`} aria-hidden="true">
+            <span ref={checkRef} className={`${styles.check} ${justJoined ? styles.checkPop : ''}`} aria-hidden="true">
               <Icon name="check" size={14} />
-              {/* A burst of the sport's balls, only right after joining. */}
-              {justJoined &&
-                BURST.map(([dx, dy], index) => (
-                  <span key={index} className={styles.burst} style={{ '--dx': `${dx}px`, '--dy': `${dy}px` } as CSSProperties}>
-                    <SportIcon sport={game.sport} size={18} />
-                  </span>
-                ))}
             </span>
             Siz bu oyuna qoşulmusunuz
           </p>
@@ -320,6 +321,7 @@ export function JoinPanel({
             className={buttonClass('primary', 'lg', { block: true, className: styles.cta })}
             onClick={() => openModal('join')}
             aria-haspopup="dialog"
+            data-magnetic
           >
             Qoşul - {game.remainingSpots} yer qalıb
             <Icon name="arrowRight" className={styles.ctaArrow} />

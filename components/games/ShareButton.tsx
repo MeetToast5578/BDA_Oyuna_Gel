@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { buttonClass } from '@/components/ui/button'
 import { Icon } from '@/components/ui/Icon'
@@ -23,6 +23,13 @@ export function ShareButton({
   sideLinks?: { label: string; url: string }[]
 }) {
   const [status, setStatus] = useState('')
+  // After a copy, "Paylaş" briefly turns into a green tick: "Kopyalandı".
+  const [copied, setCopied] = useState(false)
+  useEffect(() => {
+    if (!copied) return
+    const timer = setTimeout(() => setCopied(false), 1800)
+    return () => clearTimeout(timer)
+  }, [copied])
 
   async function share(url: string) {
     if (navigator.share) {
@@ -36,6 +43,7 @@ export function ShareButton({
     try {
       await navigator.clipboard.writeText(url)
       setStatus('Link kopyalandı')
+      setCopied(true)
     } catch {
       setStatus('Linki kopyalamaq alınmadı')
     }
@@ -43,9 +51,16 @@ export function ShareButton({
 
   return (
     <div className={styles.share}>
-      <button type="button" className={buttonClass('primary', 'md')} onClick={() => share(url)}>
-        <Icon name="share" size={18} />
-        Paylaş
+      <button
+        type="button"
+        className={buttonClass('primary', 'md', { className: copied ? styles.copied : undefined })}
+        onClick={() => share(url)}
+      >
+        <span className={styles.shareIcon} aria-hidden="true">
+          <Icon name="share" size={18} />
+          <Icon name="check" size={18} />
+        </span>
+        {copied ? 'Kopyalandı' : 'Paylaş'}
       </button>
       <a
         className={buttonClass('outlineDark', 'md')}

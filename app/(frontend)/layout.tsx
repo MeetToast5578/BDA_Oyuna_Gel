@@ -5,6 +5,7 @@ import React, { Suspense, ViewTransition } from 'react'
 import { Footer } from '@/components/site/Footer'
 import { Analytics } from '@/components/site/Analytics'
 import { Header } from '@/components/site/Header'
+import { MotionLayer } from '@/components/site/MotionLayer'
 import { NavigationProgress } from '@/components/site/NavigationProgress'
 import { SITE_URL } from '@/lib/site-url'
 import './globals.css'
@@ -59,6 +60,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </main>
         </ViewTransition>
         <Footer />
+        <MotionLayer />
         <Suspense fallback={null}><Analytics /></Suspense>
       </body>
     </html>

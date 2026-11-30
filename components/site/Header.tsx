@@ -142,7 +142,7 @@ export function Header() {
               <SessionActions />
             </Suspense>
           </div>
-          <Link href="/games/new" className={buttonClass('primary', 'md', { className: styles.create })}>
+          <Link href="/games/new" className={buttonClass('primary', 'md', { className: styles.create })} data-magnetic>
             Oyun yarat
           </Link>
           <MobileMenu

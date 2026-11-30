@@ -1,0 +1,36 @@
+# Motion and interaction effects
+
+The site's look (indigo, amber, sport colours, Space Grotesk, the 3D balls) stays as it is; these
+effects add life to it. Picked from the "Motion Lab" demo page (November 2026).
+
+## How it is wired
+
+`components/site/MotionLayer.tsx` is mounted once in the layout and drives most effects by event
+delegation, so a server component opts in with a data attribute and stays a server component.
+
+| Attribute or class | Effect | Used on |
+| --- | --- | --- |
+| `data-spotlight` (`="glow"` adds an inner glow) | a light follows the pointer along the edge, in the sport's colour | game, venue and MonthTop cards, sport tabs, "Necə işləyir", the closing banner |
+| `data-magnetic` | leans toward the pointer | "Oyun yarat", hero buttons, "Qoşul", the 404 button |
+| `data-tilt` | 3D tilt toward the pointer with a glare | hero tickets |
+| `data-parallax` + `data-depth="N"` | children drift away from the pointer by N px | hero balls, closing-banner balls |
+| `.fx-press` (every `buttonClass` button) | ripple from the press point; outline buttons fill from where the pointer entered | all buttons |
+| `data-words` + `ScrollWords` | words light up as the block scrolls past | closing banner |
+| `data-marquee` | the strip speeds up and leans with scroll speed | `GameTicker` |
+
+Standalone components: `RollText` (letters roll on hover), `FlipText` (stadium split-flap, hero
+ticket times), `PixelTrail` (footer), `DotField` (login), `KickoffRing` (game page, last 24 hours),
+`NotFoundPlay` (404 mascot and hoop game), and `lib/celebrate.ts` (confetti and the avatar that
+flies into the players list, or the profile chip, after "Qoşul").
+
+## Rules
+
+- Nothing loops on its own except the existing hero blooms and the kick-off pulse in the last hour.
+- Hover effects only for a mouse or trackpad (`(hover: hover) and (pointer: fine)`); phones get the
+  ripple and the press squash.
+- `prefers-reduced-motion: reduce` turns all of it off (the rule at the top of globals.css plus a
+  check in each script).
+- Animate transforms, opacity and CSS variables only. Canvases draw only while something moves and
+  pause off screen.
+- Run anything that must survive a page refresh frame by frame (`requestAnimationFrame`), not with
+  `element.animate()`: React finishes running Web Animations when a view transition starts.

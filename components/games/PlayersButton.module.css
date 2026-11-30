@@ -17,7 +17,8 @@
 }
 
 .trigger:hover {
-  --spread: 4px;
+  /* Fans the avatars out so every face shows; each names itself on hover (bits.module.css). */
+  --spread: 12px;
   background: var(--trigger-hover, color-mix(in srgb, var(--color-primary) 7%, transparent));
 }
 
