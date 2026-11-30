@@ -2,7 +2,9 @@
   --focus-ring: var(--focus-ring-on-dark);
   position: relative;
   overflow: hidden;
-  padding: 64px 0 28px;
+  /* Runs up under the floating header, so the pill sits on the gradient instead of a pale strip. */
+  margin-top: calc(-1 * var(--header-height));
+  padding: calc(64px + var(--header-height)) 0 28px;
   /* A mesh: the three sport colours glow from the corners over the brand gradient. */
   background:
     radial-gradient(55% 60% at 92% 8%, color-mix(in srgb, var(--sport-football) 40%, transparent), transparent 70%),
@@ -232,7 +234,7 @@
 
 @media (max-width: 600px) {
   .hero {
-    padding-top: 40px;
+    padding-top: calc(40px + var(--header-height));
   }
 
   .content {

@@ -1,9 +1,11 @@
 .shell {
   --focus-ring: var(--focus-ring-on-dark);
   position: relative;
-  min-height: calc(100vh - var(--header-height));
+  /* Runs up under the floating header, like the home hero. */
+  min-height: 100vh;
+  margin-top: calc(-1 * var(--header-height));
   overflow: hidden;
-  padding: 72px var(--gutter) 96px;
+  padding: calc(72px + var(--header-height)) var(--gutter) 96px;
   background: var(--hero-gradient);
   color: #fff;
 }

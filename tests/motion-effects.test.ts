@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { kickoffState } from '@/components/games/KickoffRing'
 import { flipNoise } from '@/components/home/FlipText'
 import { pushStrength } from '@/components/site/DotField'
+import { nextHidden } from '@/components/site/MotionLayer'
 import { CELL, cellsAlong } from '@/components/site/PixelTrail'
 import { burstParticles, firstVisible, initialsOf } from '@/lib/celebrate'
 
@@ -88,5 +89,18 @@ describe('dot field', () => {
     expect(pushStrength(0)).toBe(1)
     expect(pushStrength(55)).toBeCloseTo(0.25)
     expect(pushStrength(200)).toBe(0)
+  })
+})
+
+describe('header auto-hide', () => {
+  it('always shows near the top of the page', () => {
+    expect(nextHidden(true, 40, 30)).toBe(false)
+  })
+
+  it('hides when scrolling down, shows again on the way up, and ignores small jitters', () => {
+    expect(nextHidden(false, 600, 24)).toBe(true)
+    expect(nextHidden(true, 580, -20)).toBe(false)
+    expect(nextHidden(true, 600, 3)).toBe(true)
+    expect(nextHidden(false, 600, -3)).toBe(false)
   })
 })

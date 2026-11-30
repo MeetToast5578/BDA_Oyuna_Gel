@@ -123,7 +123,7 @@
   --container: 1056px;
   --container-wide: 1216px;
   --gutter: 24px;
-  --header-height: 65px;
+  --header-height: 80px; /* the floating pill (60px) and its 10px margins */
 
   /* Effects */
   --shadow-card: 0 12px 28px -12px color-mix(in srgb, var(--color-primary) 16%, transparent), 0 4px 12px 0 rgba(20, 21, 42, 0.03);
@@ -184,6 +184,20 @@ html {
 
 /* Page changes and loading sections crossfade (see layout.tsx). The browser's own crossfade blends
    the two snapshots, so whatever didn't change stays perfectly still; only the timing is ours. */
+/* The floating header stays on top while the page under it crossfades (Header.module.css). */
+::view-transition-group(site-header) {
+  z-index: 1;
+}
+
+/* It doesn't fade either: the new bar shows at once, so it never looks washed out mid-change. */
+::view-transition-old(site-header) {
+  display: none;
+}
+
+::view-transition-new(site-header) {
+  animation: none;
+}
+
 ::view-transition-old(.page),
 ::view-transition-new(.page) {
   animation-duration: var(--duration-base);
@@ -328,6 +342,12 @@ html:has(dialog[open]) {
 @media (max-width: 480px) {
   :root {
     --gutter: 16px;
+  }
+}
+
+@media (max-width: 520px) {
+  :root {
+    --header-height: 72px; /* the smaller pill on phones */
   }
 }
 

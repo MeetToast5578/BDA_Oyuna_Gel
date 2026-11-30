@@ -14,12 +14,28 @@ import { useEffect } from 'react'
  *                     the fill that pours in from where the pointer entered
  * - `data-words`      spans with class `w` light up one by one as the element scrolls past
  * - `data-marquee`    its `data-marquee-track` animation speeds up and leans with scroll speed
+ * - `data-autohide`   gets `data-hidden` while the page scrolls down (the header bar)
  *
  * Hover-only effects run for a fine pointer (mouse, trackpad); everything that moves stays off when
  * the visitor asks for reduced motion. Only transform-type properties and CSS variables change.
  */
 
 type Lerp = { el: HTMLElement; x: number; y: number; tx: number; ty: number }
+
+/** Near the top the bar always shows; below it, small jitters change nothing. */
+const AUTOHIDE_FROM = 160
+const AUTOHIDE_JITTER = 6
+
+/**
+ * Whether a `data-autohide` bar should be hidden after a scroll to `y` that moved by `dy`: hidden
+ * while scrolling down past the top, shown again on any real scroll up.
+ */
+export function nextHidden(hidden: boolean, y: number, dy: number) {
+  if (y < AUTOHIDE_FROM) return false
+  if (dy > AUTOHIDE_JITTER) return true
+  if (dy < -AUTOHIDE_JITTER) return false
+  return hidden
+}
 
 const MAGNET_PULL = 0.3
 const TILT_DEG = 9
@@ -182,6 +198,11 @@ export function MotionLayer() {
     function onScroll() {
       const y = window.scrollY
       if (moving()) velocity += y - lastY
+      document.querySelectorAll<HTMLElement>('[data-autohide]').forEach((bar) => {
+        const hide = nextHidden(bar.dataset.hidden !== undefined, y, y - lastY)
+        if (hide) bar.dataset.hidden = ''
+        else delete bar.dataset.hidden
+      })
       lastY = y
       if (!scrollFrame) scrollFrame = requestAnimationFrame(paintWords)
       if (moving() && !marqueeFrame && document.querySelector('[data-marquee]')) marqueeFrame = requestAnimationFrame(stepMarquees)

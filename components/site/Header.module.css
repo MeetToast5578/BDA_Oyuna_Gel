@@ -1,38 +1,84 @@
+/*
+ * A floating pill bar. The header itself is transparent and only holds the pill in place; its empty
+ * margins let clicks through to the page.
+ */
 .header {
   position: sticky;
   top: 0;
   z-index: 50;
-  border-bottom: 1px solid var(--color-border);
-  background: rgba(255, 255, 255, 0.82);
-  -webkit-backdrop-filter: saturate(160%) blur(12px);
-  backdrop-filter: saturate(160%) blur(12px);
+  padding: 10px var(--gutter);
+  pointer-events: none;
+  transition: translate 0.35s var(--ease-out);
+  /* Its own view-transition group, drawn above the page's (globals.css): the home hero runs up under
+     the bar, and during a page crossfade it would otherwise cover it. */
+  view-transition-name: site-header;
+}
+
+/* Slides away while scrolling down (data-hidden, set by MotionLayer) and back on the way up. Never
+   while the phone menu is open or the keyboard is inside the bar. */
+.header[data-hidden]:not(:has(:popover-open)):not(:focus-within) {
+  translate: 0 -110%;
+}
+
+.nav {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 24px;
+  max-width: 1184px;
+  height: 60px;
+  margin-inline: auto;
+  padding-inline: 20px 10px;
+  border: 1px solid var(--color-primary-border-soft);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.8);
+  -webkit-backdrop-filter: saturate(160%) blur(14px);
+  backdrop-filter: saturate(160%) blur(14px);
+  box-shadow: 0 6px 20px -14px rgba(20, 27, 43, 0.25);
+  pointer-events: auto;
+}
+
+/* Reading progress: a warm line along the bar's bottom edge fills as the page scrolls. */
+.nav::after {
+  content: '';
+  position: absolute;
+  right: 18px;
+  bottom: -1px;
+  left: 18px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--color-accent), #f26b4f, var(--color-violet));
+  transform: scaleX(0);
+  transform-origin: left;
+  pointer-events: none;
 }
 
 /* Lifts off the page once it starts scrolling. Driven by the scroll position itself, no script. */
 @supports (animation-timeline: scroll()) {
-  .header {
+  .nav {
     animation: header-lift linear both;
     animation-timeline: scroll(root);
     animation-range: 0 64px;
+  }
+
+  .nav::after {
+    animation: read-progress linear both;
+    animation-timeline: scroll(root);
   }
 }
 
 @keyframes header-lift {
   to {
     background: rgba(255, 255, 255, 0.92);
-    box-shadow: 0 8px 24px -16px rgba(20, 27, 43, 0.35);
+    box-shadow: 0 14px 34px -16px color-mix(in srgb, var(--color-primary-deep) 40%, transparent);
   }
 }
 
-.nav {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  gap: 24px;
-  max-width: calc(1120px + 2 * 32px);
-  height: 64px;
-  margin-inline: auto;
-  padding-inline: 32px;
+@keyframes read-progress {
+  to {
+    transform: scaleX(1);
+  }
 }
 
 .logo {
@@ -42,7 +88,7 @@
   gap: 8px;
   border-radius: 6px;
   font-family: var(--font-display);
-  font-size: 34px;
+  font-size: 30px;
   font-weight: 700;
   line-height: 1.1;
   letter-spacing: -0.05em;
@@ -55,16 +101,57 @@
   height: 9px;
   border-radius: 50%;
   background: var(--color-accent);
-  transition: transform 0.3s var(--ease-spring);
 }
 
+/* The dot bounces like a ball dropped on the pitch. */
 .logo:hover .dot {
-  transform: scale(1.5);
+  animation: dot-bounce 0.7s var(--ease-out);
+}
+
+@keyframes dot-bounce {
+  30% {
+    transform: translateY(-10px);
+  }
+  50% {
+    transform: translateY(0) scale(1.35, 0.7);
+  }
+  70% {
+    transform: translateY(-4px);
+  }
+  85% {
+    transform: translateY(0) scale(1.1, 0.9);
+  }
+}
+
+/* The links, and one highlight that slides between them (NavIndicator.tsx). */
+.linksWrap {
+  position: relative;
+}
+
+.indicator {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  height: 38px;
+  margin-top: -19px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-primary) 9%, #fff);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-primary) 14%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform 0.45s var(--ease-spring),
+    width 0.45s var(--ease-spring),
+    opacity 0.2s ease;
+}
+
+.indicator[data-on] {
+  opacity: 1;
 }
 
 .links {
   display: flex;
-  gap: 28px;
+  gap: 4px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -72,68 +159,32 @@
 
 .link {
   position: relative;
-  padding: 8px 14px;
-  border-radius: var(--radius-sm);
+  display: block;
+  padding: 9px 16px;
+  border-radius: var(--radius-pill);
   font-size: 14.5px;
   font-weight: 500;
   color: var(--color-ink);
   white-space: nowrap;
+  transition: color 0.2s ease;
 }
 
-/*
- * Hover draws an orange outline around the link: a 2px ring (padding + mask cut-out) filled by a
- * conic gradient whose arc grows from the bottom centre up both sides until they meet at the top.
- * --sweep has to be a registered property, or the gradient would jump instead of animating.
- */
-@property --sweep {
-  syntax: '<angle>';
-  inherits: false;
-  initial-value: 0deg;
+.link:hover,
+.link[aria-current='page'] {
+  color: var(--color-primary);
 }
 
-.link::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  padding: 2px;
-  border-radius: inherit;
-  background: conic-gradient(
-    from 180deg,
-    var(--color-accent) var(--sweep),
-    transparent 0 calc(360deg - var(--sweep)),
-    var(--color-accent) 0
-  );
-  -webkit-mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask:
-    linear-gradient(#000 0 0) content-box exclude,
-    linear-gradient(#000 0 0);
-  pointer-events: none;
-  transition: --sweep 0.4s var(--ease-out);
+.link[aria-current='page'] {
+  font-weight: 600;
 }
 
-.link:hover::before {
-  --sweep: 180deg;
+/* "Oyun yarat": the plus turns a quarter on hover. */
+.create svg {
+  transition: transform 0.4s var(--ease-spring);
 }
 
-/* The current page keeps its underline, under the text only. */
-.link::after {
-  content: '';
-  position: absolute;
-  right: 14px;
-  bottom: 0;
-  left: 14px;
-  height: 3px;
-  border-radius: 3px;
-  background: linear-gradient(90deg, var(--color-accent), #f26b4f, var(--color-violet));
-  transform: scaleX(0);
-  transition: transform 0.2s ease;
-}
-
-.link[aria-current='page']::after {
-  transform: scaleX(1);
+.create:hover svg {
+  transform: rotate(90deg);
 }
 
 .actions {
@@ -215,17 +266,20 @@
 }
 
 /* A sheet that drops down from under the header. */
+/* A card that drops from under the pill, the same width. */
 .menuPanel {
   position: fixed;
-  inset: var(--header-height) 0 auto;
+  inset: calc(var(--header-height) - 4px) var(--gutter) auto;
   width: auto;
+  max-height: calc(100dvh - var(--header-height) - 16px);
   margin: 0;
-  padding: 12px var(--gutter) 20px;
-  border: 0;
-  border-bottom: 1px solid var(--color-border);
+  overflow-y: auto;
+  padding: 8px 16px 18px;
+  border: 1px solid var(--color-primary-border-soft);
+  border-radius: 18px;
   background: var(--color-surface);
   color: inherit;
-  box-shadow: 0 24px 40px -24px rgba(20, 27, 43, 0.35);
+  box-shadow: 0 24px 48px -20px color-mix(in srgb, var(--color-primary-deep) 45%, transparent);
   opacity: 0;
   transform: translateY(-8px);
   transition:
@@ -260,16 +314,37 @@
 }
 
 .menuLink {
-  display: block;
-  padding: 14px 4px;
-  border-bottom: 1px solid var(--color-chip);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 12px;
+  border-radius: var(--radius-md);
   font-size: 16px;
   font-weight: 600;
   color: var(--color-ink);
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
 }
 
-.menuLink:hover {
+.menuLink:hover,
+.menuLink[aria-current='page'] {
+  background: color-mix(in srgb, var(--color-primary) 7%, #fff);
   color: var(--color-primary);
+}
+
+/* The links slide in one after another as the menu opens. */
+.menuPanel:popover-open .menuLinks > li {
+  animation: menu-item-in 0.35s var(--ease-out) backwards;
+  animation-delay: calc(var(--i, 0) * 30ms + 40ms);
+}
+
+@keyframes menu-item-in {
+  from {
+    opacity: 0.01;
+    transform: translateY(-6px);
+  }
 }
 
 .menuSession {
@@ -412,12 +487,8 @@
     display: none;
   }
 
-  .links {
-    gap: 4px;
-  }
-
   .link {
-    padding-inline: 10px;
+    padding-inline: 12px;
   }
 
   /* Just the avatar in a ring. */
@@ -430,10 +501,10 @@
 @media (max-width: 1023px) {
   .nav {
     grid-template-columns: 1fr auto;
-    padding-inline: var(--gutter);
+    padding-inline: 16px 8px;
   }
 
-  .links,
+  .linksWrap,
   .session {
     display: none;
   }
@@ -455,6 +526,15 @@
 }
 
 @media (max-width: 520px) {
+  .header {
+    padding: 8px 10px;
+  }
+
+  .nav {
+    height: 56px;
+    border-radius: 16px;
+  }
+
   .logo {
     font-size: 24px;
   }

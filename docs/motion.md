@@ -17,6 +17,12 @@ delegation, so a server component opts in with a data attribute and stays a serv
 | `.fx-press` (every `buttonClass` button) | ripple from the press point; outline buttons fill from where the pointer entered | all buttons |
 | `data-words` + `ScrollWords` | words light up as the block scrolls past | closing banner |
 | `data-marquee` | the strip speeds up and leans with scroll speed | `GameTicker` |
+| `data-autohide` | gets `data-hidden` while scrolling down, loses it on the way up | the header bar |
+
+The header is a floating pill: `NavIndicator` slides one highlight to the hovered or focused link and
+rests it on the current page; a warm line along its bottom edge shows reading progress (scroll-driven
+CSS); the logo dot bounces on hover. It has its own view-transition group above the page's, and
+does not crossfade, because the home hero and login band run up under it.
 
 Standalone components: `RollText` (letters roll on hover), `FlipText` (stadium split-flap, hero
 ticket times), `PixelTrail` (footer), `DotField` (login), `KickoffRing` (game page, last 24 hours),
