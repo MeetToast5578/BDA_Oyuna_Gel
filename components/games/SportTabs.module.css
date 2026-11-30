@@ -7,72 +7,46 @@
   list-style: none;
 }
 
+/* Icon on the left, the sport and its count beside it. Flat; the chosen tab gets an ink outline. */
 .tab {
   position: relative;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 12px;
+  row-gap: 2px;
   align-items: center;
-  gap: 6px;
   width: 100%;
   height: 100%;
-  padding: 20px;
-  border: 1px solid var(--color-primary-border);
+  padding: 16px;
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
-  /* A hint of the sport's colour even before it is chosen. */
-  background: linear-gradient(170deg, var(--sport-tint), var(--color-surface) 65%);
-  text-align: center;
+  background: var(--color-surface);
+  text-align: left;
   transition:
-    border-color 0.15s ease,
-    background-color 0.15s ease,
-    box-shadow 0.2s ease,
-    transform 0.2s var(--ease-out);
+    border-color var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out);
 }
 
 .tab:hover {
-  border-color: color-mix(in srgb, var(--sport-ink) 45%, transparent);
-  box-shadow: 0 12px 26px -14px color-mix(in srgb, var(--sport-ink) 60%, transparent);
-  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--color-ink) 28%, transparent);
 }
 
 .tab:active {
-  transform: translateY(0) scale(0.98);
-  transition-duration: 0.08s;
+  transform: scale(0.98);
 }
 
 .active,
 .active:hover {
-  /* 2px border without shifting the content: 1px border + 1px inset ring. */
-  border-color: var(--sport-ink);
-  box-shadow:
-    inset 0 0 0 1px var(--sport-ink),
-    0 14px 30px -16px color-mix(in srgb, var(--sport-ink) 70%, transparent);
-  background: var(--gradient-sport);
-}
-
-/* On the bright fill the sport's own ink is too close in tone; the page ink reads on all three. */
-.active .sportIcon,
-.active .count {
-  color: var(--color-ink);
+  /* 2px outline without shifting the content: 1px border + 1px inset ring. */
+  border-color: var(--color-ink);
+  box-shadow: inset 0 0 0 1px var(--color-ink);
 }
 
 .sportIcon {
+  grid-row: 1 / 3;
   display: inline-flex;
-  color: var(--sport-ink);
-  transition: transform 0.3s var(--ease-spring);
-}
-
-.tab:hover .sportIcon {
-  transform: scale(1.12) rotate(-18deg);
-}
-
-.active .sportIcon {
-  animation: hop 0.5s var(--ease-spring);
-}
-
-@keyframes hop {
-  40% {
-    transform: translateY(-5px) scale(1.15);
-  }
 }
 
 /* Shown on the chosen tab while its games load. */
@@ -82,7 +56,7 @@
   right: 10px;
   width: 14px;
   height: 14px;
-  border: 2px solid color-mix(in srgb, var(--color-primary) 25%, transparent);
+  border: 2px solid color-mix(in srgb, var(--color-ink) 20%, transparent);
   border-top-color: var(--color-primary);
   border-radius: 50%;
   animation: spin 0.7s linear infinite;
@@ -96,14 +70,14 @@
 
 .label {
   font-size: 15px;
-  font-weight: 600;
-  line-height: 1.2;
-  color: var(--color-heading);
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--color-ink);
 }
 
 .count {
-  font-size: 12.5px;
-  line-height: 1.2;
+  font-size: 13px;
+  line-height: 18px;
   color: var(--color-muted);
 }
 
@@ -113,7 +87,14 @@
   }
 
   .tab {
-    padding: 14px 8px;
+    grid-template-columns: 1fr;
+    justify-items: center;
+    padding: 12px 8px;
+    text-align: center;
+  }
+
+  .sportIcon {
+    grid-row: auto;
   }
 
   .sportIcon img {

@@ -29,7 +29,7 @@
 .title {
   font-family: var(--font-display);
   font-size: 40px;
-  font-weight: 700;
+  font-weight: 500;
   line-height: 49px;
   letter-spacing: -0.01em;
   color: var(--color-heading);
@@ -71,7 +71,7 @@
 .name {
   font-family: var(--font-display);
   font-size: 28px;
-  font-weight: 700;
+  font-weight: 500;
   line-height: 1.2;
   color: var(--color-heading);
   overflow-wrap: anywhere;
@@ -204,7 +204,7 @@
   margin: 0;
   font-family: var(--font-display);
   font-size: 30px;
-  font-weight: 700;
+  font-weight: 500;
   line-height: 1.25;
   color: var(--color-heading);
 }
@@ -258,7 +258,7 @@
 }
 
 .sportCount {
-  font-weight: 700;
+  font-weight: 600;
   color: var(--color-heading);
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -285,7 +285,7 @@
 }
 
 .reliabilityLabel {
-  font-weight: 700;
+  font-weight: 600;
   color: var(--color-heading);
 }
 
@@ -349,7 +349,7 @@
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, currentColor 14%, transparent);
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 /* Account section: the panel with "Çıxış", then the danger zone. */
@@ -453,7 +453,7 @@
   border-radius: 50%;
   font-family: var(--font-display);
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   color: #fff;
 }
 
@@ -495,7 +495,7 @@
 
 .formLabel {
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--color-heading);
 }
 

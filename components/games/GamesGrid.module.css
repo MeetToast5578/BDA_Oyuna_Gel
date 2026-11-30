@@ -91,13 +91,6 @@
   max-width: 320px;
   height: auto;
   margin-bottom: 16px;
-  animation: float 5s ease-in-out infinite;
-}
-
-@keyframes float {
-  50% {
-    transform: translateY(-8px);
-  }
 }
 
 .empty {
@@ -114,7 +107,7 @@
 .emptyTitle {
   font-family: var(--font-display);
   font-size: 22px;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 27px;
   color: var(--color-heading);
 }

@@ -3,25 +3,7 @@
   top: 0;
   z-index: 50;
   border-bottom: 1px solid var(--color-border);
-  background: rgba(255, 255, 255, 0.82);
-  -webkit-backdrop-filter: saturate(160%) blur(12px);
-  backdrop-filter: saturate(160%) blur(12px);
-}
-
-/* Lifts off the page once it starts scrolling. Driven by the scroll position itself, no script. */
-@supports (animation-timeline: scroll()) {
-  .header {
-    animation: header-lift linear both;
-    animation-timeline: scroll(root);
-    animation-range: 0 64px;
-  }
-}
-
-@keyframes header-lift {
-  to {
-    background: rgba(255, 255, 255, 0.92);
-    box-shadow: 0 8px 24px -16px rgba(20, 27, 43, 0.35);
-  }
+  background: var(--color-surface);
 }
 
 .nav {
@@ -42,29 +24,24 @@
   gap: 8px;
   border-radius: 6px;
   font-family: var(--font-display);
-  font-size: 34px;
-  font-weight: 700;
-  line-height: 1.1;
-  letter-spacing: -0.05em;
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.02em;
   color: var(--color-ink);
   white-space: nowrap;
 }
 
 .dot {
-  width: 9px;
-  height: 9px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   background: var(--color-accent);
-  transition: transform 0.3s var(--ease-spring);
-}
-
-.logo:hover .dot {
-  transform: scale(1.5);
 }
 
 .links {
   display: flex;
-  gap: 28px;
+  gap: 4px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -72,68 +49,37 @@
 
 .link {
   position: relative;
-  padding: 8px 14px;
+  display: block;
+  padding: 8px 12px;
   border-radius: var(--radius-sm);
-  font-size: 14.5px;
+  font-size: 15px;
   font-weight: 500;
-  color: var(--color-ink);
+  color: var(--color-muted);
   white-space: nowrap;
+  transition:
+    color var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out);
 }
 
-/*
- * Hover draws an orange outline around the link: a 2px ring (padding + mask cut-out) filled by a
- * conic gradient whose arc grows from the bottom centre up both sides until they meet at the top.
- * --sweep has to be a registered property, or the gradient would jump instead of animating.
- */
-@property --sweep {
-  syntax: '<angle>';
-  inherits: false;
-  initial-value: 0deg;
+.link:hover {
+  color: var(--color-ink);
+  background: var(--color-primary-soft);
 }
 
-.link::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  padding: 2px;
-  border-radius: inherit;
-  background: conic-gradient(
-    from 180deg,
-    var(--color-accent) var(--sweep),
-    transparent 0 calc(360deg - var(--sweep)),
-    var(--color-accent) 0
-  );
-  -webkit-mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask:
-    linear-gradient(#000 0 0) content-box exclude,
-    linear-gradient(#000 0 0);
-  pointer-events: none;
-  transition: --sweep 0.4s var(--ease-out);
+.link[aria-current='page'] {
+  color: var(--color-ink);
 }
 
-.link:hover::before {
-  --sweep: 180deg;
-}
-
-/* The current page keeps its underline, under the text only. */
-.link::after {
-  content: '';
-  position: absolute;
-  right: 14px;
-  bottom: 0;
-  left: 14px;
-  height: 3px;
-  border-radius: 3px;
-  background: linear-gradient(90deg, var(--color-accent), #f26b4f, var(--color-violet));
-  transform: scaleX(0);
-  transition: transform 0.2s ease;
-}
-
+/* The current page: a short amber line under the text, the header's one accent. */
 .link[aria-current='page']::after {
-  transform: scaleX(1);
+  content: '';
+  position: absolute;
+  right: 12px;
+  bottom: -12px;
+  left: 12px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--color-accent);
 }
 
 .actions {
@@ -156,15 +102,15 @@
   width: 40px;
   height: 40px;
   padding: 0;
-  border: 1px solid var(--color-ink);
+  border: 1px solid var(--color-primary-border);
   border-radius: var(--radius-sm);
-  background: transparent;
+  background: var(--color-surface);
   color: var(--color-ink);
-  transition: background-color 0.15s ease;
+  transition: background-color var(--duration-fast) var(--ease-out);
 }
 
 .menuButton:hover {
-  background: rgba(20, 27, 43, 0.06);
+  background: var(--color-primary-soft);
 }
 
 .menuIcon {
@@ -225,7 +171,7 @@
   border-bottom: 1px solid var(--color-border);
   background: var(--color-surface);
   color: inherit;
-  box-shadow: 0 24px 40px -24px rgba(20, 27, 43, 0.35);
+  box-shadow: var(--shadow-modal);
   opacity: 0;
   transform: translateY(-8px);
   transition:
@@ -248,7 +194,7 @@
 }
 
 .menuPanel::backdrop {
-  background: rgba(11, 0, 58, 0.18);
+  background: rgba(0, 0, 0, 0.16);
 }
 
 .menuLinks {
@@ -264,12 +210,12 @@
   padding: 14px 4px;
   border-bottom: 1px solid var(--color-chip);
   font-size: 16px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--color-ink);
 }
 
 .menuLink:hover {
-  color: var(--color-primary);
+  color: var(--color-muted);
 }
 
 .menuSession {
@@ -351,7 +297,7 @@
   background: var(--color-danger);
   color: #fff;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 /* Unread notices: a count on the corner of the bell. */
@@ -365,16 +311,33 @@
   border-radius: var(--radius-pill);
   background: var(--color-danger);
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 18px;
   text-align: center;
   color: #fff;
 }
 
-/* Matches the "Daxil ol" button, the widest thing the signed-out slot renders. */
+/* Signed out: a quiet text link next to the one button. */
+.login {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 8px;
+  border-radius: var(--radius-sm);
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--color-ink);
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+
+.login:hover {
+  background: var(--color-primary-soft);
+}
+
+/* Matches the "Daxil ol" link, the widest thing the signed-out slot renders. */
 .sessionPlaceholder {
   display: block;
-  width: 103px;
+  width: 72px;
   height: 40px;
 }
 
@@ -428,7 +391,7 @@
 
 @media (max-width: 520px) {
   .logo {
-    font-size: 24px;
+    font-size: 22px;
   }
 
   .actions {

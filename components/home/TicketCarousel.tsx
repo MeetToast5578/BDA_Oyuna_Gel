@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { memo, useCallback, useEffect, useRef, useState } from 'react'
 
 import type { FeaturedGame } from '@/lib/api-types'
-import { ProgressBar, SportBadge } from '@/components/games/bits'
+import { PlayerSlots, SportBadge } from '@/components/games/bits'
 import { PlayersButton } from '@/components/games/PlayersButton'
 import { buttonClass } from '@/components/ui/button'
 import { Icon } from '@/components/ui/Icon'
@@ -220,7 +220,7 @@ export function TicketCarousel({ games }: { games: FeaturedGame[] }) {
       {loops && (
         <div className={styles.controls}>
           <button type="button" className={styles.arrow} onClick={() => goTo(from() - 1)} aria-label="Əvvəlki oyun">
-            <Icon name="chevron" className={styles.flip} />
+            <Icon name="back" size={18} />
           </button>
           <ul className={styles.dots}>
             {games.map((game, index) => (
@@ -237,7 +237,7 @@ export function TicketCarousel({ games }: { games: FeaturedGame[] }) {
             ))}
           </ul>
           <button type="button" className={styles.arrow} onClick={() => goTo(from() + 1)} aria-label="Növbəti oyun">
-            <Icon name="chevron" />
+            <Icon name="next" size={18} />
           </button>
         </div>
       )}
@@ -255,38 +255,43 @@ const Ticket = memo(function Ticket({ game, clone }: { game: FeaturedGame; clone
     .filter(Boolean)
     .join(' · ')
 
+  // "Bu gün · 20:00" → "Bu gün": the time is set large on its own line.
+  const day = game.relativeTimeLabel.split(' · ')[0]
+
   return (
     <article className={styles.ticket}>
-      <div className={styles.ticketTop}>
-        <span className={styles.when}>
-          <span className={styles.whenDot} aria-hidden="true" />
-          {game.relativeTimeLabel}
-        </span>
-        <SportBadge sport={game.sport} label={game.sportLabel} solid />
+      <div className={styles.ticketMain}>
+        <div className={styles.ticketTop}>
+          <p className={styles.when}>
+            <span className={styles.day}>{day}</span>
+            <span className={styles.time}>{game.timeLabel}</span>
+          </p>
+          <SportBadge sport={game.sport} label={game.sportLabel} solid />
+        </div>
+        <div className={styles.meta}>
+          <h3 className={styles.ticketTitle}>
+            <Link href={href} tabIndex={tabIndex}>
+              {game.title}
+            </Link>
+          </h3>
+          <p className={styles.ticketSub}>{[place, game.levelLabel].filter(Boolean).join(' · ')}</p>
+        </div>
       </div>
 
-      <div className={styles.ticketBody}>
-        <div className={styles.info}>
-          <div className={styles.meta}>
-            <h3 className={styles.ticketTitle}>
-              <Link href={href} tabIndex={tabIndex}>
-                {game.title}
-              </Link>
-            </h3>
-            <p className={styles.ticketSub}>{[place, game.levelLabel].filter(Boolean).join(' · ')}</p>
-          </div>
-          <div className={styles.attendance}>
-            <p className={styles.attendanceText}>
-              <span className={styles.count}>{game.currentCount}</span>
-              <span className={styles.of}>/ {game.maxCount} iştirakçı</span>
-            </p>
-            <ProgressBar
-              value={game.currentCount}
-              max={game.maxCount}
-              label="Doluluq"
-              className={styles.progress}
-            />
-          </div>
+      {/* The tear line between the game and its stub: places, players and the join button. */}
+      <div className={styles.stub}>
+        <div className={styles.attendance}>
+          <PlayerSlots taken={game.currentCount} total={game.maxCount} label="Doluluq" className={styles.slots} />
+          <p className={styles.attendanceText}>
+            <span className={styles.count}>
+              {game.currentCount}/{game.maxCount}
+            </span>
+            {game.remainingSpots > 0 ? (
+              <span className={styles.left}>{game.remainingSpots} yer qalıb</span>
+            ) : (
+              <span className={styles.of}>Yer qalmayıb</span>
+            )}
+          </p>
         </div>
 
         <div className={styles.ticketFooter}>
@@ -295,9 +300,8 @@ const Ticket = memo(function Ticket({ game, clone }: { game: FeaturedGame; clone
             gameTitle={game.title}
             people={game.participants.preview}
             total={game.participants.total}
-            size={36}
+            size={32}
             overlap={8}
-            moreStyle={{ bg: '#cee9d9', color: '#082016' }}
             className={styles.players}
             tabIndex={-1}
           />
@@ -305,7 +309,7 @@ const Ticket = memo(function Ticket({ game, clone }: { game: FeaturedGame; clone
           <Link
             href={`${href}?join=1`}
             prefetch={false}
-            className={buttonClass('white', 'md', { className: styles.join })}
+            className={buttonClass('primary', 'md', { className: styles.join })}
             aria-label={`${game.title} oyununa qoşul`}
             tabIndex={tabIndex}
           >

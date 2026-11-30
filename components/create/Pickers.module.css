@@ -72,7 +72,7 @@
 .monthTitle {
   font-family: var(--font-display);
   font-size: 16px;
-  font-weight: 700;
+  font-weight: 600;
   text-transform: capitalize;
   animation: fadeUp 0.3s var(--ease-out);
 }
@@ -139,7 +139,7 @@
 .weekdays {
   padding-block: 12px 4px;
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--color-subtle);
   text-align: center;
 }
@@ -424,7 +424,7 @@
   align-items: center;
   font-family: var(--font-display);
   font-size: 34px;
-  font-weight: 700;
+  font-weight: 500;
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
@@ -459,13 +459,6 @@
 
 .colon {
   padding-inline: 2px;
-  animation: blink 1.2s ease-in-out infinite;
-}
-
-@keyframes blink {
-  50% {
-    opacity: 0.3;
-  }
 }
 
 /*

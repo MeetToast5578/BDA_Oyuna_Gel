@@ -2,11 +2,8 @@
   --focus-ring: var(--focus-ring-on-dark);
   position: relative;
   border-top: 1px solid var(--color-footer-border);
-  background:
-    radial-gradient(50% 80% at 100% 0%, color-mix(in srgb, var(--color-violet) 45%, transparent), transparent 70%),
-    radial-gradient(40% 70% at 0% 100%, color-mix(in srgb, var(--sport-football) 16%, transparent), transparent 70%),
-    var(--color-footer);
-  padding: 65px 0 64px;
+  background: var(--color-footer);
+  padding: 64px 0 48px;
 }
 
 .inner {
@@ -31,15 +28,6 @@
   max-width: 320px;
 }
 
-/* A thin warm line across the top, like the active nav underline. */
-.footer::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto;
-  height: 3px;
-  background: linear-gradient(90deg, var(--color-accent), #f26b4f, var(--color-violet));
-}
-
 .logo {
   display: inline-flex;
   align-items: center;
@@ -47,16 +35,18 @@
   align-self: flex-start;
   border-radius: 4px;
   font-family: var(--font-display);
-  font-size: 28px;
-  font-weight: 700;
-  line-height: 33.6px;
-  letter-spacing: -0.01em;
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.02em;
   color: #fff;
 }
 
-.mark {
-  border-radius: 10px;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35), 0 8px 18px -8px rgba(11, 0, 58, 0.6);
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-accent);
 }
 
 .tagline,
@@ -79,27 +69,26 @@
   list-style: none;
 }
 
-/* Glass pills, so the channels read as things to follow rather than more page links. */
+/* Channels to follow: hairline buttons, quieter than page links would be as pills. */
 .socialLink {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   min-height: 40px;
   padding: 0 14px;
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  border-radius: var(--radius-pill);
-  background: var(--glass-bg);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: var(--radius-sm);
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 500;
   color: #fff;
   transition:
-    background-color 0.15s ease,
-    border-color 0.15s ease;
+    background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out);
 }
 
 .socialLink:hover {
-  border-color: #fff;
-  background: rgba(255, 255, 255, 0.24);
+  border-color: rgba(255, 255, 255, 0.32);
+  background: var(--glass-bg);
 }
 
 .links {
@@ -115,7 +104,7 @@
   border-radius: 4px;
   font-size: 15px;
   line-height: 23.25px;
-  transition: color 0.15s ease;
+  transition: color var(--duration-fast) var(--ease-out);
 }
 
 .link:hover {
@@ -125,9 +114,8 @@
 }
 
 .bottom {
-  padding-top: 33px;
+  padding-top: 24px;
   border-top: 1px solid var(--color-footer-border);
-  text-align: center;
 }
 
 .copyright {

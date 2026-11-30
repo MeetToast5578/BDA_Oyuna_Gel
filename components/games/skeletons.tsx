@@ -165,50 +165,30 @@ export function GamesSectionSkeleton({
   )
 }
 
-/** Three glass tickets, the middle one in focus, sized like the real carousel so the hero doesn't grow. */
+/** One ticket, sized like the real one in the hero's right column, so the hero doesn't grow. */
 export function TicketCarouselSkeleton() {
   return (
-    <div className={`${carousel.carousel} ${carousel.skeleton} skeleton-on-dark`} aria-hidden="true">
-      <div className={carousel.viewport}>
-        <div className={carousel.skeletonTrack}>
-          {[0, 1, 2].map((index) => (
-            <div key={index} className={`${carousel.ticket} ${carousel.skeletonTicket}`} data-side={index !== 1}>
-              <div className={carousel.ticketTop}>
-                <Bone style={{ width: 96, height: 27, borderRadius: 99 }} />
-                <Bone style={{ width: 84, height: 27, borderRadius: 99 }} />
+    <div className={`${carousel.carousel} ${carousel.skeleton}`} aria-hidden="true">
+      <div className={carousel.skeletonTrack}>
+        <div className={`${carousel.ticket} ${carousel.skeletonTicket}`}>
+          <div className={sk.stack}>
+            <Bone style={{ width: 64, height: 16 }} />
+            <Bone style={{ width: 140, height: 52 }} />
+            <Bone className={sk.lineLg} style={{ width: '62%', marginTop: 12 }} />
+            <Bone className={sk.line} style={{ width: '80%' }} />
+          </div>
+          <div className={sk.stack}>
+            <Bone style={{ width: '70%', height: 12 }} />
+            <div className={carousel.ticketFooter}>
+              <div className={sk.row} style={{ gap: 0 }}>
+                {[0, 1, 2, 3].map((dot) => (
+                  <Bone key={dot} className={sk.circle} style={{ width: 32, height: 32, marginLeft: dot ? -8 : 0 }} />
+                ))}
               </div>
-              <div className={carousel.ticketBody}>
-                <div className={sk.stack}>
-                  <Bone className={sk.lineLg} style={{ width: '62%' }} />
-                  <Bone className={sk.line} style={{ width: '80%' }} />
-                  <Bone style={{ width: 110, height: 38, marginTop: 4 }} />
-                  <Bone className={sk.bar} />
-                </div>
-                <div className={carousel.ticketFooter}>
-                  <div className={sk.row} style={{ gap: 0 }}>
-                    {[0, 1, 2, 3].map((dot) => (
-                      <Bone
-                        key={dot}
-                        className={sk.circle}
-                        style={{ width: 36, height: 36, marginLeft: dot ? -8 : 0 }}
-                      />
-                    ))}
-                  </div>
-                  <Bone style={{ width: 139, height: 40 }} />
-                </div>
-              </div>
+              <Bone style={{ width: 120, height: 40 }} />
             </div>
-          ))}
+          </div>
         </div>
-      </div>
-      <div className={carousel.controls}>
-        <Bone className={sk.circle} style={{ width: 48, height: 48 }} />
-        <div className={sk.dots}>
-          {[0, 1, 2, 3, 4].map((dot) => (
-            <Bone key={dot} className={sk.circle} style={{ width: 12, height: 12 }} />
-          ))}
-        </div>
-        <Bone className={sk.circle} style={{ width: 48, height: 48 }} />
       </div>
     </div>
   )

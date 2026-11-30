@@ -27,7 +27,7 @@ export async function MonthTop() {
   if (boards.length === 0) return null
 
   return (
-    <section className={`container scroll-reveal ${styles.section}`} aria-labelledby="month-top-title">
+    <section className={`container ${styles.section}`} aria-labelledby="month-top-title">
       <div className={styles.head}>
         <h2 id="month-top-title" className={styles.title}>
           Ayın ən yaxşıları

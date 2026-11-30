@@ -81,13 +81,52 @@ export function ProgressBar({
   )
 }
 
-// Initials backgrounds: the brand, the accent and the sport inks, each AA (4.5:1+) with its text.
+/** Above this many places a row of slots stops reading at a glance, so it falls back to a bar. */
+export const MAX_SLOTS = 24
+
+/**
+ * Places in a game as a row of player slots, filled and open, like a team sheet: 8 of 10 reads as
+ * eight dots and two rings. The site's signature detail, used wherever a game's places are shown.
+ * Very big games fall back to the plain bar.
+ */
+export function PlayerSlots({
+  taken,
+  total,
+  label,
+  className,
+}: {
+  taken: number
+  total: number
+  label: string
+  className?: string
+}) {
+  if (total <= 0 || total > MAX_SLOTS) {
+    return <ProgressBar value={taken} max={total} label={label} className={className} />
+  }
+  const filled = Math.min(Math.max(taken, 0), total)
+  return (
+    <div
+      className={`${styles.slots} ${className ?? ''}`}
+      role="progressbar"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={total}
+      aria-valuenow={filled}
+    >
+      {Array.from({ length: total }, (_, index) => (
+        <span key={index} className={index < filled ? styles.slotTaken : styles.slotOpen} />
+      ))}
+    </div>
+  )
+}
+
+// Initials backgrounds: ink, the accent, the sport inks and a teal, each AA (4.5:1+) with its text.
 const AVATAR_TONES = [
-  { bg: '#3525cd', fg: '#fff' },
+  { bg: '#1c1c1f', fg: '#fff' },
   { bg: '#15803d', fg: '#fff' },
   { bg: '#e8a33d', fg: '#5c3a0e' },
   { bg: '#c2410c', fg: '#fff' },
-  { bg: '#5b3df0', fg: '#fff' },
+  { bg: '#0f766e', fg: '#fff' },
 ]
 
 /** All an avatar needs: players, hosts and the signed-in user all have these. */
@@ -180,7 +219,7 @@ export function AvatarStack({
                 width: size,
                 height: size,
                 fontSize: Math.round(size * 0.31),
-                fontWeight: 700,
+                fontWeight: 600,
                 ...(moreStyle ? { '--more-bg': moreStyle.bg, '--more-color': moreStyle.color } : {}),
               } as CSSProperties
             }

@@ -4,7 +4,7 @@ import type { GameCard as GameCardData } from '@/lib/api-types'
 import { isUpcoming, matchupLabel } from '@/lib/game-backend'
 import { buttonClass } from '@/components/ui/button'
 import { Icon } from '@/components/ui/Icon'
-import { Avatar, LevelBadge, ProgressBar, SportBadge } from './bits'
+import { Avatar, LevelBadge, PlayerSlots, SportBadge } from './bits'
 import { CoverImage } from './CoverImage'
 import { LeaveGame } from './LeaveGame'
 import styles from './GameCard.module.css'
@@ -48,8 +48,8 @@ export function GameCard({
           priority={priority}
         />
         <div className={styles.badges}>
-          <LevelBadge level={game.level} label={game.levelLabel} />
           <SportBadge sport={game.sport} label={game.sportLabel} />
+          <LevelBadge level={game.level} label={game.levelLabel} />
         </div>
       </div>
 
@@ -112,7 +112,7 @@ export function GameCard({
                 <span className={styles.remainingNone}>Yer qalmayıb</span>
               ))}
           </p>
-          <ProgressBar value={game.currentCount} max={game.maxCount} label="Doluluq" />
+          <PlayerSlots taken={game.currentCount} total={game.maxCount} label="Doluluq" />
         </div>
 
         <div className={styles.footer}>

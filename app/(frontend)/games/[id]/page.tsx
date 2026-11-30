@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import { cache, Suspense } from 'react'
 
-import { Avatar, LevelBadge, ProgressBar, SportBadge } from '@/components/games/bits'
+import { Avatar, LevelBadge, PlayerSlots, SportBadge } from '@/components/games/bits'
 import { BackLink } from '@/components/games/BackLink'
 import { CoverImage } from '@/components/games/CoverImage'
 import { DeclineClub } from '@/components/games/DeclineClub'
@@ -154,7 +154,7 @@ async function GameDetailContent({ params, searchParams }: Props) {
             <span className={styles.headlineCount}>{game.currentCount}</span>
             <span className={styles.headlineOf}>/ {game.maxCount} iştirakçı</span>
           </p>
-          <ProgressBar value={game.currentCount} max={game.maxCount} label="Doluluq" className={styles.progress} />
+          <PlayerSlots taken={game.currentCount} total={game.maxCount} label="Doluluq" className={styles.progress} />
           <div className={styles.avatars}>
             {participants.total > 0 ? (
               <PlayersButton

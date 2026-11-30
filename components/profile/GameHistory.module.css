@@ -55,14 +55,14 @@
 }
 
 .score {
-  font-weight: 700;
+  font-weight: 600;
   color: var(--color-heading);
   font-variant-numeric: tabular-nums;
 }
 
 .elo {
   text-align: right;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--color-heading);
   font-variant-numeric: tabular-nums;
 }

@@ -29,7 +29,7 @@
   grid-row: span 2;
   font-family: var(--font-display);
   font-size: 32px;
-  font-weight: 700;
+  font-weight: 500;
   line-height: 1;
   color: var(--color-heading);
 }

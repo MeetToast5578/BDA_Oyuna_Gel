@@ -6,23 +6,20 @@
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
   font-family: var(--font-body);
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1;
   text-align: center;
   white-space: nowrap;
   transition:
-    background-color 0.15s ease,
-    background-position 0.5s var(--ease-out),
-    border-color 0.15s ease,
-    color 0.15s ease,
-    opacity 0.15s ease,
-    box-shadow 0.2s ease,
-    transform 0.2s var(--ease-out);
+    background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out),
+    opacity var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out);
 }
 
 .button:active:not(:disabled) {
-  transform: translateY(1px) scale(0.98);
-  transition-duration: 0.08s;
+  transform: scale(0.98);
 }
 
 .button:disabled,
@@ -33,28 +30,26 @@
 
 /* Sizes */
 .sm {
-  padding: 8px 24px;
+  padding: 8px 20px;
   font-size: 14px;
   line-height: 20px;
-  font-weight: 700;
 }
 
 .md {
-  padding: 10px 24px;
-  font-size: 14.5px;
+  padding: 10px 20px;
+  font-size: 15px;
 }
 
 .lg {
-  padding: 14px 28px;
+  min-height: 48px;
+  padding: 12px 24px;
   font-size: 15px;
 }
 
 .xl {
   min-height: 52px;
   padding: 14px 24px;
-  font-family: var(--font-display);
   font-size: 16px;
-  font-weight: 700;
 }
 
 .block {
@@ -63,67 +58,53 @@
 }
 
 /* Variants */
+/* Ink fill: the one primary action on a screen. */
 .primary {
-  /* Twice as wide as the button; hover slides it to show the brighter violet half. */
-  background: linear-gradient(110deg, var(--color-primary) 0%, #5b3df0 50%, var(--color-primary-hover) 100%) 0 0 / 200%
-    100%;
+  background: var(--color-primary);
   color: #fff;
-  box-shadow: var(--shadow-button);
 }
 
 .primary:hover:not(:disabled) {
-  background-position: 100% 0;
-  box-shadow:
-    0 10px 20px -8px color-mix(in srgb, var(--color-primary) 55%, transparent),
-    0 2px 4px -2px color-mix(in srgb, var(--color-primary) 20%, transparent);
-  transform: translateY(-1px);
+  background: var(--color-primary-hover);
 }
 
-.outlineDark {
-  border-color: var(--color-ink);
-  color: var(--color-ink);
-  background: transparent;
-}
-
-.outlineDark:hover:not(:disabled) {
-  background: rgba(20, 27, 43, 0.06);
-}
-
+/* Secondary: a white surface with a hairline. Both outline names render the same. */
+.outlineDark,
 .outlinePrimary {
-  border: 1.5px solid var(--color-primary);
+  border-color: var(--color-primary-border);
   color: var(--color-ink);
-  background: transparent;
+  background: var(--color-surface);
 }
 
+.outlineDark:hover:not(:disabled),
 .outlinePrimary:hover:not(:disabled) {
-  background: var(--color-primary-tint);
+  border-color: color-mix(in srgb, var(--color-ink) 32%, transparent);
+  background: var(--color-primary-soft);
 }
 
 .accent {
-  background: linear-gradient(110deg, var(--color-accent) 0%, #ffd27f 50%, var(--color-accent-hover) 100%) 0 0 / 200% 100%;
+  background: var(--color-accent);
   color: var(--color-on-accent);
 }
 
 .accent:hover:not(:disabled) {
-  background-position: 100% 0;
-  box-shadow: 0 10px 22px -10px color-mix(in srgb, var(--color-accent) 80%, transparent);
-  transform: translateY(-1px);
+  background: var(--color-accent-hover);
 }
 
 .outlineLight {
-  border-color: rgba(255, 255, 255, 0.8);
+  border-color: rgba(255, 255, 255, 0.24);
   color: #fff;
   background: transparent;
 }
 
 .outlineLight:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.1);
-  border-color: #fff;
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.4);
 }
 
 .white {
   background: #fff;
-  color: #12291f;
+  color: var(--color-ink);
 }
 
 .white:hover:not(:disabled) {

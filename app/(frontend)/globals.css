@@ -1,68 +1,69 @@
 /*
- * OyunaGəl design tokens, taken from the Figma file (MVP, node 54:236 and the detail/create/auth screens).
- * A few text colors are darker than in Figma so they pass WCAG AA; those are marked "AA".
+ * OyunaGəl design tokens. Direction (docs/design-direction.md): sociable, punctual, street-level;
+ * the world is Baku's evening pitches. Quiet neutral chrome, an ink primary, amber (the logo dot) as
+ * the one accent, and sport colours only on small sport badges. No hue gradients, glows or blobs.
  */
 :root {
   /*
-   * Brand (indigo). Only these four are literal colors: every other brand shade, here and in the
-   * component CSS, is derived from them with color-mix(), so the brand changes in one place.
+   * Primary actions are ink: near-black fills with white text. The token keeps its old name because
+   * the whole app reads it; every shade below is derived from it with color-mix().
    */
-  --color-primary: #3525cd;
-  --color-primary-hover: #2a1cb3;
-  --color-primary-deep: #1b1367;
-  --color-primary-night: #0b003a; /* overlays and shadows */
-  --color-primary-tint: color-mix(in srgb, var(--color-primary) 5%, transparent);
-  --color-primary-border: color-mix(in srgb, var(--color-primary) 20%, transparent);
-  --color-primary-border-soft: color-mix(in srgb, var(--color-primary) 8%, #e2e3ec); /* card edges: near-neutral */
-  --color-primary-soft: color-mix(in srgb, var(--color-primary) 8%, #fff);
+  --color-primary: #1c1c1f;
+  --color-primary-hover: #34343a;
+  --color-primary-deep: #111113;
+  --color-primary-night: #0b0b0c; /* overlays and shadows */
+  --color-primary-tint: color-mix(in srgb, var(--color-primary) 4%, transparent);
+  --color-primary-border: color-mix(in srgb, var(--color-primary) 16%, transparent);
+  --color-primary-border-soft: #e6e6e3; /* card edges */
+  --color-primary-soft: #f0f0ee;
+  /* Amber from the logo dot. Used rarely: the key figure, today's games, the selected tab. */
   --color-accent: #e8a33d;
   --color-accent-hover: #f0b458;
-  --color-on-accent: #5c3a0e;
-  --color-success: #00d26a;
-  /* Results in charts and form pills: two hues and a neutral middle, checked for colour blindness
-     (indigo/orange stay apart; green/red don't). */
-  --color-win: #4433d6;
-  --color-draw: #c9c7d3;
+  --color-on-accent: #1c1c1f; /* 7.9:1 on amber */
+  --color-accent-ink: #9a5a00; /* amber as text on light surfaces, 5.5:1 */
+  --color-success: #16a34a;
+  /* Results in charts and form pills: ink, a neutral middle and a rust that stays apart from it for
+     colour-blind readers. */
+  --color-win: #1c1c1f;
+  --color-draw: #cfcfcc;
   --color-loss: #c2410c;
-  --color-success-text: #047a3f; /* AA: #00d26a on white is 2.0:1 */
+  --color-success-text: #15803d;
   --color-danger: #b42318;
   --color-danger-tint: #fef3f2;
 
-  /* Ink */
-  --color-ink: #141b2b;
-  --color-ink-hover: #26304a;
-  --color-heading: #14152a;
-  --color-title: #11111a;
-  --color-text: #464555;
-  --color-muted: #5b6072;
-  --color-muted-alt: #5e5c66;
-  --color-subtle: #605e73; /* AA on the page wash and chips */
-  --color-placeholder: #5b6072; /* AA: Figma #a5ada8 is 2.1:1 */
-  --color-badge-text: #323232;
+  /* Text: primary, secondary, muted (all AA on the page and on cards) */
+  --color-ink: #1c1c1f;
+  --color-ink-hover: #34343a;
+  --color-heading: #18181a;
+  --color-title: #18181a;
+  --color-text: #3f3f46;
+  --color-muted: #5b5b63;
+  --color-muted-alt: #5b5b63;
+  --color-subtle: #5b5b63;
+  --color-placeholder: #6b6b73;
+  --color-badge-text: #3f3f46;
 
-  /* Surfaces */
-  --color-page: #f6f6fb;
+  /* Surfaces: one neutral ramp with a faint warm cast, like concrete under floodlights */
+  --color-page: #f6f6f4;
   --color-surface: #ffffff;
-  --color-border: #e2e3ec;
-  --color-track: #e9edff;
-  --color-track-warm: #eceef5;
-  --color-chip: #f1f2f8;
-  --color-footer: var(--color-primary);
-  --color-footer-border: rgba(255, 255, 255, 0.18);
-  --color-footer-text: rgba(255, 255, 255, 0.82); /* AA (4.5:1) even over the footer's violet glow */
+  --color-border: #e6e6e3;
+  --color-track: #ececea;
+  --color-track-warm: #ececea;
+  --color-chip: #f0f0ee;
+  --color-footer: #151517;
+  --color-footer-border: rgba(255, 255, 255, 0.1);
+  --color-footer-text: #c9c9cc;
 
-  /* Levels: one neutral chip with 1–3 signal bars, so green and orange stay the sports' colours.
-     Solid, so the 11px label keeps at least 4.5:1 contrast over any cover photo. */
+  /* Levels: one neutral chip with 1–3 signal bars. Solid, so the label stays legible over photos. */
   --level-bg: #fff;
   --level-text: var(--color-ink);
-  --level-border: #e2e3ec;
-  --level-bar: var(--color-primary);
-  --level-bar-off: #c3c5dc;
+  --level-border: #e6e6e3;
+  --level-bar: var(--color-ink);
+  --level-bar-off: #cfcfcc;
 
   /*
-   * Sports. Each has a bright colour for fills and gradients (dark text on it) and a dark "ink" for
-   * icons and text on white (AA, 4.5:1 or more). Components set data-sport="football" and read the
-   * generic --sport / --sport-ink below; without data-sport they fall back to the brand.
+   * Sports. A bright colour for small fills (dark text on it) and a dark "ink" for icons and text on
+   * white (AA). Components set data-sport and read --sport / --sport-ink; without it they are neutral.
    */
   --sport-football: #22c55e;
   --sport-football-ink: #15803d;
@@ -71,38 +72,36 @@
   --sport-tennis: #c6e83a;
   --sport-tennis-ink: #4d7c0f;
   --sport: var(--color-primary-soft);
-  --sport-ink: var(--color-primary);
+  --sport-ink: var(--color-ink);
 
-  /* Gradients */
-  --color-violet: #7b6cff;
-  --gradient-brand: linear-gradient(120deg, var(--color-primary) 0%, #5b3df0 55%, var(--color-violet) 100%);
-  --gradient-warm: linear-gradient(120deg, var(--color-accent) 0%, #f26b4f 100%);
-  /* "Tərəfdaş" badges: gold, so their dark text stays AA (4.7:1 or more) across the whole gradient. */
-  --gradient-partner: linear-gradient(120deg, #ffd27f 0%, var(--color-accent) 100%);
+  /* The old gradient tokens are flat now, so every component that reads them turns flat too. */
+  --gradient-brand: linear-gradient(var(--color-primary), var(--color-primary));
+  --gradient-warm: linear-gradient(var(--color-accent), var(--color-accent));
+  --gradient-partner: linear-gradient(var(--color-accent), var(--color-accent));
 
   /* Monthly podium */
-  --podium-gold: #f6d27a;
-  --podium-gold-text: #5c3a0e;
-  --podium-silver: #dcdde3;
+  --podium-gold: #f3d38a;
+  --podium-gold-text: #4a3006;
+  --podium-silver: #dcdcd9;
   --podium-silver-text: #33343d;
-  --podium-bronze: #e7b48c;
+  --podium-bronze: #e3b896;
   --podium-bronze-text: #4f2a10;
 
-  /* Hero */
-  --hero-gradient: linear-gradient(115deg, var(--color-primary-deep) 0%, var(--color-primary) 38%, #3f2be0 62%, var(--color-primary-deep) 112%);
-  --hero-text-soft: #dee3d6;
-  --glass-bg: rgba(255, 255, 255, 0.16);
-  --glass-border: rgba(222, 227, 214, 0.1);
+  /* Dark bands (auth panel, picker headers, the closing call to action): flat ink */
+  --hero-gradient: linear-gradient(var(--color-footer), var(--color-footer));
+  --hero-text-soft: #c9c9cc;
+  --glass-bg: rgba(255, 255, 255, 0.08);
+  --glass-border: rgba(255, 255, 255, 0.12);
 
-  /* Typography */
-  --font-display: var(--font-space-grotesk), 'Space Grotesk', system-ui, sans-serif;
-  --font-body: var(--font-inter), 'Inter', system-ui, sans-serif;
+  /* Typography: Onest for everything; hierarchy from size and colour, weights 400–600 */
+  --font-display: var(--font-onest), 'Onest', system-ui, sans-serif;
+  --font-body: var(--font-onest), 'Onest', system-ui, sans-serif;
 
-  /* Radii */
+  /* Radii: controls 8–10, cards 12–16 */
   --radius-sm: 8px;
-  --radius-md: 12px;
+  --radius-md: 10px;
   --radius-lg: 14px;
-  --radius-xl: 24px;
+  --radius-xl: 16px;
   --radius-pill: 9999px;
 
   /* Spacing */
@@ -125,25 +124,23 @@
   --gutter: 24px;
   --header-height: 65px;
 
-  /* Effects */
-  --shadow-card: 0 12px 28px -12px color-mix(in srgb, var(--color-primary) 16%, transparent), 0 4px 12px 0 rgba(20, 21, 42, 0.03);
-  --shadow-button:
-    0 4px 6px -1px color-mix(in srgb, var(--color-primary) 20%, transparent),
-    0 2px 4px -2px color-mix(in srgb, var(--color-primary) 20%, transparent);
-  --shadow-modal: 0 16px 20px rgba(18, 41, 31, 0.12);
-  --focus-ring: var(--color-primary);
-  --focus-ring-on-dark: #ffd48a;
+  /* Depth: small neutral shadows only */
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --shadow-button: none;
+  --shadow-modal: 0 8px 24px rgba(0, 0, 0, 0.08);
+  --focus-ring: var(--color-ink);
+  --focus-ring-on-dark: #f0b458;
 
-  /* Motion */
+  /* Motion: one curve, no overshoot */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-spring: var(--ease-out);
   --duration-fast: 150ms;
-  --duration-base: 240ms;
-  --duration-slow: 420ms;
+  --duration-base: 200ms;
+  --duration-slow: 360ms;
 
   /* Skeletons */
-  --skeleton-base: color-mix(in srgb, var(--color-primary) 6%, #eef0f4);
-  --skeleton-shine: color-mix(in srgb, var(--color-primary) 2%, #f8f9fb);
+  --skeleton-base: #ececea;
+  --skeleton-shine: #f6f6f4;
 }
 
 /* One rule per sport sets the generic tokens for everything inside; the gradient is derived here so
@@ -168,7 +165,7 @@ body:has(.sport-page[data-sport='tennis']) {
 body,
 [data-sport] {
   --sport-tint: color-mix(in srgb, var(--sport) 16%, #fff);
-  --gradient-sport: linear-gradient(135deg, color-mix(in srgb, var(--sport) 30%, #fff) 0%, var(--sport) 100%);
+  --gradient-sport: linear-gradient(var(--sport-tint), var(--sport-tint));
 }
 
 *,
@@ -216,13 +213,7 @@ body {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  /* A soft brand wash behind the top of every page; on a sport's page (data-sport) it takes that colour.
-     The home hero sits on top of it. */
-  background:
-    radial-gradient(70% 420px at 12% 0, color-mix(in srgb, var(--color-violet) 12%, transparent), transparent 75%),
-    radial-gradient(55% 380px at 92% 0, color-mix(in srgb, var(--sport-ink) 14%, transparent), transparent 75%),
-    var(--color-page);
-  background-repeat: no-repeat;
+  background: var(--color-page);
   color: var(--color-heading);
   font-family: var(--font-body);
   font-size: 16px;
@@ -370,18 +361,8 @@ html:has(dialog[open]) {
   animation: fade-in var(--duration-base) ease-out backwards;
 }
 
-/* Fades a section up as it scrolls into view. Browsers without scroll timelines, and anyone who
-   asked for less motion, just see it in place. */
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .scroll-reveal {
-      animation: fade-up linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 60%;
-      --rise: 28px;
-    }
-  }
-}
+/* `.scroll-reveal` used to fade sections in on scroll, which left them blank in link previews and
+   screenshots. Sections now render in place; the class is kept as a no-op hook. */
 /* Placeholder block while content streams in. Size it with width/height or a layout class. */
 .skeleton {
   display: block;
@@ -411,5 +392,5 @@ html:has(dialog[open]) {
 }
 
 .back-link:hover {
-  color: var(--color-primary);
+  color: var(--color-ink);
 }

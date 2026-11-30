@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { Inter, Space_Grotesk } from 'next/font/google'
+import { Onest } from 'next/font/google'
 import React, { Suspense, ViewTransition } from 'react'
 
 import { Footer } from '@/components/site/Footer'
@@ -9,15 +9,11 @@ import { NavigationProgress } from '@/components/site/NavigationProgress'
 import { SITE_URL } from '@/lib/site-url'
 import './globals.css'
 
-const spaceGrotesk = Space_Grotesk({
+// One family for the whole interface: it draws ə and the other Azerbaijani letters, has Cyrillic for a
+// later Russian version, and tabular figures for times and counts.
+const onest = Onest({
   subsets: ['latin', 'latin-ext'],
-  variable: '--font-space-grotesk',
-  display: 'swap',
-})
-
-const inter = Inter({
-  subsets: ['latin', 'latin-ext'],
-  variable: '--font-inter',
+  variable: '--font-onest',
   display: 'swap',
 })
 
@@ -34,7 +30,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="az" data-scroll-behavior="smooth" className={`${spaceGrotesk.variable} ${inter.variable}`}>
+    <html lang="az" data-scroll-behavior="smooth" className={onest.variable}>
       <body>
         {/* When a newer view transition (a navigation, a section loading) replaces one still running, the
             browser rejects the old one with "Transition was skipped" and nothing handles it. Harmless, so
