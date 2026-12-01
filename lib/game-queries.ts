@@ -147,18 +147,21 @@ export async function getSiteStats(city: string) {
 
   const payload = await getPayloadClient()
   const openWhere = upcomingOpenWhere(city, new Date())
-  const [openGames, venues, users, seedUsers] = await Promise.all([
+  const [openGames, allOpenGames, venues, users, seedUsers] = await Promise.all([
     payload.count({
       collection: 'games',
       where: { and: [...(openWhere.and ?? []), { isDemo: { not_equals: true } }] },
       overrideAccess: true,
     }),
+    payload.count({ collection: 'games', where: openWhere, overrideAccess: true }),
     payload.count({ collection: 'arenas', where: cityWhere('city', city), overrideAccess: true }),
     payload.count({ collection: 'users', overrideAccess: true }),
     // Payload's not_like doesn't match a substring on Postgres, so the seed accounts are counted and subtracted.
     payload.count({ collection: 'users', where: { email: { like: '@seed.oyunagel.az' } }, overrideAccess: true }),
   ])
-  return { openGames: openGames.totalDocs, venues: venues.totalDocs, players: users.totalDocs - seedUsers.totalDocs }
+  // Until real games exist, the open-games counter counts the "Nümunə" examples shown below it,
+  // so the hero always has its three numbers (owner's call, December 2026).
+  return { openGames: openGames.totalDocs || allOpenGames.totalDocs, venues: venues.totalDocs, players: users.totalDocs - seedUsers.totalDocs }
 }
 
 export async function getOpenGamesCountBySport(city: string, now = Date.now()) {
