@@ -547,34 +547,6 @@ html:has(dialog[open]) {
   opacity: 0.28;
 }
 
-/* data-marquee: an endless strip; MotionLayer speeds it up and leans it (--skew) with scroll speed. */
-[data-marquee] {
-  overflow: hidden;
-}
-
-[data-marquee-track] {
-  display: flex;
-  width: max-content;
-  animation: marquee var(--marquee-duration, 40s) linear infinite;
-  transform-origin: center;
-}
-
-[data-marquee]:hover [data-marquee-track],
-[data-marquee]:focus-within [data-marquee-track] {
-  animation-play-state: paused;
-}
-
-[data-marquee-skew] {
-  transform: skewX(var(--skew, 0deg));
-  transition: transform 0.2s linear;
-}
-
-@keyframes marquee {
-  to {
-    transform: translateX(-50%);
-  }
-}
-
 /* RollText: each letter rolls up and is replaced by itself, staggered, when its button is hovered. */
 .fx-roll-letter {
   display: inline-block;

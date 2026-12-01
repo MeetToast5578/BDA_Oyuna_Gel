@@ -8,6 +8,23 @@
   mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent);
 }
 
+.track {
+  overflow: hidden;
+  cursor: grab;
+  /* Vertical swipes still scroll the page; sideways ones drag the strip. */
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.track[data-dragging] {
+  cursor: grabbing;
+}
+
+.track[data-dragging] .link {
+  pointer-events: none;
+}
+
 .list {
   display: flex;
   gap: 12px;

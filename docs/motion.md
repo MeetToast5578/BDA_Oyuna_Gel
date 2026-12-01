@@ -16,7 +16,6 @@ delegation, so a server component opts in with a data attribute and stays a serv
 | `data-parallax` + `data-depth="N"` | children drift away from the pointer by N px | closing-banner balls |
 | `.fx-press` (every `buttonClass` button) | ripple from the press point; outline buttons fill from where the pointer entered | all buttons |
 | `data-words` + `ScrollWords` | words light up as the block scrolls past | closing banner |
-| `data-marquee` | the strip speeds up and leans with scroll speed | `GameTicker` |
 | `data-autohide` | gets `data-hidden` while scrolling down, loses it on the way up | the header bar |
 
 The header is a floating pill: `NavIndicator` slides one highlight to the hovered or focused link and
@@ -28,6 +27,11 @@ The home hero is a playground (`HeroPlay`): the three balls can be grabbed and t
 quick swipe or tapped for a kick; they bounce off the hero's edges and each other and float back
 home. A click on the empty background sends out a ring that shoves nearby balls, and the grid
 lights up around the mouse. Balls show from 1100px up; phones get the rings.
+
+The upcoming-games strip (`GameTicker`, `TickerTrack`) drifts on its own, slows to a crawl under the
+mouse, and can be dragged with the mouse or a finger or swiped sideways on a trackpad; a throw
+glides back to the cruising speed. The vertical wheel is left to the page, keyboard focus holds it
+still, and reduced motion turns the drift off (dragging still works).
 
 Standalone components: `RollText` (letters roll on hover), `FlipText` (stadium split-flap, hero
 ticket times), `PixelTrail` (footer), `DotField` (login), `KickoffRing` (game page, last 24 hours),

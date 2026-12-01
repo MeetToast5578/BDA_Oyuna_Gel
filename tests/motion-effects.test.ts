@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { kickoffState } from '@/components/games/KickoffRing'
 import { flipNoise } from '@/components/home/FlipText'
 import { type Body, shockImpulse, stepBodies } from '@/components/home/HeroPlay'
+import { approach, wrapOffset } from '@/components/home/TickerTrack'
 import { pushStrength } from '@/components/site/DotField'
 import { nextHidden } from '@/components/site/MotionLayer'
 import { CELL, cellsAlong } from '@/components/site/PixelTrail'
@@ -143,5 +144,27 @@ describe('hero balls', () => {
     expect(far.vx).toBeGreaterThan(0)
     expect(shockImpulse(0, 0, 1000, 0)).toEqual({ vx: 0, vy: 0 })
     expect(shockImpulse(10, 10, 10, 10).vy).toBeLessThan(0)
+  })
+})
+
+describe('upcoming-games strip', () => {
+  it('wraps the offset into one copy, so the loop never jumps', () => {
+    expect(wrapOffset(0, 500)).toBe(0)
+    expect(wrapOffset(-120, 500)).toBe(-120)
+    expect(wrapOffset(-620, 500)).toBe(-120)
+    // Dragged rightwards past the start, it comes in from the other copy.
+    expect(wrapOffset(80, 500)).toBe(-420)
+    expect(wrapOffset(123, 0)).toBe(0)
+  })
+
+  it('a throw glides back to cruising speed instead of stopping dead', () => {
+    let speed = -1500
+    for (let frame = 0; frame < 60; frame++) speed = approach(speed, -42, 1 / 60)
+    expect(speed).toBeGreaterThan(-1500)
+    expect(speed).toBeLessThan(-42)
+    for (let frame = 0; frame < 600; frame++) speed = approach(speed, -42, 1 / 60)
+    expect(speed).toBeCloseTo(-42, 1)
+    // The same time in bigger frames lands in the same place.
+    expect(approach(-1500, -42, 1)).toBeCloseTo([...Array(60)].reduce((v) => approach(v, -42, 1 / 60), -1500), 6)
   })
 })

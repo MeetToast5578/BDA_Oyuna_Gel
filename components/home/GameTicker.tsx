@@ -1,14 +1,14 @@
 import Link from 'next/link'
-import type { CSSProperties } from 'react'
 
 import { SportIcon } from '@/components/games/bits'
 import type { FeaturedGame } from '@/lib/api-types'
 import styles from './GameTicker.module.css'
+import { TickerTrack } from './TickerTrack'
 
 /**
- * A strip of the next open games running across the page, like a stadium ticker. It speeds up and
- * leans when the page scrolls fast (MotionLayer, data-marquee) and stops under the pointer or focus,
- * so a game can be clicked. The second copy only closes the loop and is hidden from assistive tech.
+ * A strip of the next open games running across the page, like a stadium ticker. It drifts on its
+ * own, slows under the mouse, and can be dragged or swiped sideways (TickerTrack). The second copy
+ * only closes the loop and is hidden from assistive tech.
  */
 export function GameTicker({ games }: { games: FeaturedGame[] }) {
   const items = (copy: number) =>
@@ -24,15 +24,13 @@ export function GameTicker({ games }: { games: FeaturedGame[] }) {
     ))
 
   return (
-    <section className={styles.band} aria-label="Tezliklə başlayan oyunlar" data-marquee>
-      <div data-marquee-skew>
-        <div data-marquee-track style={{ '--marquee-duration': `${Math.max(24, games.length * 6)}s` } as CSSProperties}>
-          <ul className={styles.list}>{items(0)}</ul>
-          <ul className={styles.list} aria-hidden="true">
-            {items(1)}
-          </ul>
-        </div>
-      </div>
+    <section className={styles.band} aria-label="Tezliklə başlayan oyunlar">
+      <TickerTrack className={styles.track}>
+        <ul className={styles.list}>{items(0)}</ul>
+        <ul className={styles.list} aria-hidden="true">
+          {items(1)}
+        </ul>
+      </TickerTrack>
     </section>
   )
 }

@@ -13,7 +13,6 @@ import { useEffect } from 'react'
  * - `.fx-press`       (every buttonClass button) a ripple from the press point, and --fx/--fy for
  *                     the fill that pours in from where the pointer entered
  * - `data-words`      spans with class `w` light up one by one as the element scrolls past
- * - `data-marquee`    its `data-marquee-track` animation speeds up and leans with scroll speed
  * - `data-autohide`   gets `data-hidden` while the page scrolls down (the header bar)
  *
  * Hover-only effects run for a fine pointer (mouse, trackpad); everything that moves stays off when
@@ -167,11 +166,9 @@ export function MotionLayer() {
       ripple.addEventListener('animationend', () => ripple.remove(), { once: true })
     }
 
-    // Scroll: words that light up, and marquees that react to scroll speed.
+    // Scroll: words that light up, and the header that hides on the way down.
     let lastY = window.scrollY
-    let velocity = 0
     let scrollFrame = 0
-    let marqueeFrame = 0
     const paintWords = () => {
       scrollFrame = 0
       const vh = window.innerHeight
@@ -185,19 +182,8 @@ export function MotionLayer() {
         words.forEach((word, index) => word.classList.toggle('lit', index < lit))
       })
     }
-    const stepMarquees = () => {
-      velocity *= 0.9
-      document.querySelectorAll<HTMLElement>('[data-marquee]').forEach((band) => {
-        const track = band.querySelector<HTMLElement>('[data-marquee-track]')
-        const animation = track?.getAnimations()[0]
-        if (animation) animation.playbackRate = 1 + Math.min(Math.abs(velocity) * 0.22, 5)
-        band.style.setProperty('--skew', `${Math.max(-8, Math.min(8, -velocity * 0.3)).toFixed(2)}deg`)
-      })
-      marqueeFrame = Math.abs(velocity) > 0.05 ? requestAnimationFrame(stepMarquees) : 0
-    }
     function onScroll() {
       const y = window.scrollY
-      if (moving()) velocity += y - lastY
       document.querySelectorAll<HTMLElement>('[data-autohide]').forEach((bar) => {
         const hide = nextHidden(bar.dataset.hidden !== undefined, y, y - lastY)
         if (hide) bar.dataset.hidden = ''
@@ -205,7 +191,6 @@ export function MotionLayer() {
       })
       lastY = y
       if (!scrollFrame) scrollFrame = requestAnimationFrame(paintWords)
-      if (moving() && !marqueeFrame && document.querySelector('[data-marquee]')) marqueeFrame = requestAnimationFrame(stepMarquees)
     }
 
     // New pages bring new [data-words] blocks; paint them once when they arrive.
@@ -229,7 +214,6 @@ export function MotionLayer() {
       observer.disconnect()
       cancelAnimationFrame(magnetFrame)
       cancelAnimationFrame(scrollFrame)
-      cancelAnimationFrame(marqueeFrame)
     }
   }, [])
 
