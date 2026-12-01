@@ -23,6 +23,8 @@ import { demoPeople } from '../lib/demo-players'
 
 /** Seed accounts are recognised by this email domain; that is how the wipe leaves real users alone. */
 const SEED_EMAIL_DOMAIN = 'seed.oyunagel.az'
+/** `--real` players move here at the end, so the hero counts them as players (it skips the seed domain). */
+const SAMPLE_EMAIL_DOMAIN = 'sample.oyunagel.az'
 /** Fixed so a re-run reproduces exactly the same dataset. */
 const RANDOM_SEED = 20260917
 const AS_REAL = process.argv.includes('--real')
@@ -286,8 +288,8 @@ const SEEDED_TABLES = ['game_participants', 'join_attempts', 'games', 'teams', '
 await payload.db.pool.query(`TRUNCATE TABLE ${SEEDED_TABLES.join(', ')} RESTART IDENTITY CASCADE`)
 
 // Users are the exception: real accounts share the table, so only seed addresses are removed.
-const removed = await payload.db.pool.query('DELETE FROM users WHERE email LIKE $1', [`%@${SEED_EMAIL_DOMAIN}`])
-log(`Removed ${removed.rowCount ?? 0} seed accounts; anything outside @${SEED_EMAIL_DOMAIN} was left alone.`)
+const removed = await payload.db.pool.query('DELETE FROM users WHERE email LIKE $1 OR email LIKE $2', [`%@${SEED_EMAIL_DOMAIN}`, `%@${SAMPLE_EMAIL_DOMAIN}`])
+log(`Removed ${removed.rowCount ?? 0} seed accounts; anything outside @${SEED_EMAIL_DOMAIN} and @${SAMPLE_EMAIL_DOMAIN} was left alone.`)
 
 /** Postgres collections use numeric ids, as `payload-types.ts` reflects. */
 type Id = number
@@ -445,6 +447,7 @@ if (AS_REAL) {
       await sql('INSERT INTO game_waitlist (game_id, user_id, name, phone, updated_at, created_at) VALUES ($1, $2, $3, $4, now(), now())', [game.id, user.id, user.fullName, user.phoneNumber])
     }
   }
+  await sql('UPDATE users SET email = replace(email, $1, $2) WHERE email LIKE $3', [`@${SEED_EMAIL_DOMAIN}`, `@${SAMPLE_EMAIL_DOMAIN}`, `%@${SEED_EMAIL_DOMAIN}`])
 }
 
 const upcoming = planned.filter((game) => game.status === 'scheduled').length
