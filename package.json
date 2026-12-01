@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "payload generate:importmap && next build",
-    "vercel-build": "DATABASE_URL=${DATABASE_URL_UNPOOLED:-$DATABASE_URL} payload migrate && npm run build",
+    "vercel-build": "DATABASE_URL=${DATABASE_URL_UNPOOLED:-$DATABASE_URL} payload migrate && if [ \"$SEED_SAMPLE_DATA\" = 1 ]; then DATABASE_URL=${DATABASE_URL_UNPOOLED:-$DATABASE_URL} payload run scripts/seed.ts -- --real --if-empty; fi && npm run build",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",

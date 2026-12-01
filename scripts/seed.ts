@@ -10,6 +10,9 @@
  * `npm run seed -- --real` is for a preview database: the games are written as ordinary games (no
  * "Nümunə" label, joinable, counted in ratings), and it adds partner venues, attendance, late
  * cancellations and waitlists, so every screen has data. Never on the live database.
+ *
+ * Preview deploys with SEED_SAMPLE_DATA=1 (set only for preview branches in Vercel) run it with
+ * `--if-empty`, which seeds only a database without games, so later deploys keep what testers made.
  */
 import { randomBytes } from 'node:crypto'
 import { getPayload } from 'payload'
@@ -258,8 +261,19 @@ function planGames(): PlannedGame[] {
 
 // ---------------------------------------------------------------------------- run
 
+// The seed wipes games, venues and teams; it must never reach the live site.
+if (process.env.VERCEL_ENV === 'production') throw new Error('seed: refusing to run on the production deployment')
+
 const payload = await getPayload({ config })
 const log = (message: string) => payload.logger.info(message)
+
+if (process.argv.includes('--if-empty')) {
+  const existing = await payload.db.pool.query('SELECT 1 FROM games LIMIT 1')
+  if (existing.rowCount) {
+    log('Games already exist; leaving the database as it is (--if-empty).')
+    process.exit(0)
+  }
+}
 
 /**
  * Payload's bulk delete removes documents one at a time, which against a remote database turns a
