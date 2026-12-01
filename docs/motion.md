@@ -13,7 +13,7 @@ delegation, so a server component opts in with a data attribute and stays a serv
 | `data-spotlight` (`="glow"` adds an inner glow) | a light follows the pointer along the edge, in the sport's colour | game, venue and MonthTop cards, sport tabs, "Necə işləyir", the closing banner |
 | `data-magnetic` | leans toward the pointer | "Oyun yarat", hero buttons, "Qoşul", the 404 button |
 | `data-tilt` | 3D tilt toward the pointer with a glare | hero tickets |
-| `data-parallax` + `data-depth="N"` | children drift away from the pointer by N px | hero balls, closing-banner balls |
+| `data-parallax` + `data-depth="N"` | children drift away from the pointer by N px | closing-banner balls |
 | `.fx-press` (every `buttonClass` button) | ripple from the press point; outline buttons fill from where the pointer entered | all buttons |
 | `data-words` + `ScrollWords` | words light up as the block scrolls past | closing banner |
 | `data-marquee` | the strip speeds up and leans with scroll speed | `GameTicker` |
@@ -23,6 +23,11 @@ The header is a floating pill: `NavIndicator` slides one highlight to the hovere
 rests it on the current page; a warm line along its bottom edge shows reading progress (scroll-driven
 CSS); the logo dot bounces on hover. It has its own view-transition group above the page's, and
 does not crossfade, because the home hero and login band run up under it.
+
+The home hero is a playground (`HeroPlay`): the three balls can be grabbed and thrown, flicked by a
+quick swipe or tapped for a kick; they bounce off the hero's edges and each other and float back
+home. A click on the empty background sends out a ring that shoves nearby balls, and the grid
+lights up around the mouse. Balls show from 1100px up; phones get the rings.
 
 Standalone components: `RollText` (letters roll on hover), `FlipText` (stadium split-flap, hero
 ticket times), `PixelTrail` (footer), `DotField` (login), `KickoffRing` (game page, last 24 hours),

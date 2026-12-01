@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { kickoffState } from '@/components/games/KickoffRing'
 import { flipNoise } from '@/components/home/FlipText'
+import { type Body, shockImpulse, stepBodies } from '@/components/home/HeroPlay'
 import { pushStrength } from '@/components/site/DotField'
 import { nextHidden } from '@/components/site/MotionLayer'
 import { CELL, cellsAlong } from '@/components/site/PixelTrail'
@@ -102,5 +103,45 @@ describe('header auto-hide', () => {
     expect(nextHidden(true, 580, -20)).toBe(false)
     expect(nextHidden(true, 600, 3)).toBe(true)
     expect(nextHidden(false, 600, -3)).toBe(false)
+  })
+})
+
+describe('hero balls', () => {
+  const bounds = { top: 80, right: 1200, bottom: 600, left: 0 }
+  const ball = (over: Partial<Body> = {}): Body => ({ hx: 100, hy: 200, r: 38, x: 0, y: 0, vx: 0, vy: 0, ...over })
+
+  it('a ball at rest stays put and reports nothing moving', () => {
+    const b = ball()
+    expect(stepBodies([b], bounds)).toBe(false)
+    expect(b).toMatchObject({ x: 0, y: 0 })
+  })
+
+  it('a thrown ball stays inside the hero and comes back home', () => {
+    const b = ball({ vx: -40, vy: -40 })
+    let frames = 0
+    while (stepBodies([b], bounds) && frames < 2000) {
+      frames++
+      expect(b.hx + b.x - b.r).toBeGreaterThanOrEqual(bounds.left - 0.001)
+      expect(b.hy + b.y - b.r).toBeGreaterThanOrEqual(bounds.top - 0.001)
+    }
+    expect(frames).toBeLessThan(2000)
+    expect(b).toMatchObject({ x: 0, y: 0 })
+  })
+
+  it('two balls never stay overlapped, and a held ball is not moved', () => {
+    const held = ball({ held: true })
+    const other = ball({ hx: 130 })
+    stepBodies([held, other], bounds)
+    expect(held).toMatchObject({ x: 0, y: 0 })
+    expect(Math.abs(other.hx + other.x - 100)).toBeGreaterThanOrEqual(76 - 0.001)
+  })
+
+  it('a shockwave pushes away from the click, harder up close, not at all far away', () => {
+    const near = shockImpulse(0, 0, 50, 0)
+    const far = shockImpulse(0, 0, 300, 0)
+    expect(near.vx).toBeGreaterThan(far.vx)
+    expect(far.vx).toBeGreaterThan(0)
+    expect(shockImpulse(0, 0, 1000, 0)).toEqual({ vx: 0, vy: 0 })
+    expect(shockImpulse(10, 10, 10, 10).vy).toBeLessThan(0)
   })
 })

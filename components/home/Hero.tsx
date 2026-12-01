@@ -1,10 +1,10 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 
-import { SportIcon } from '@/components/games/bits'
 import { buttonClass } from '@/components/ui/button'
 import { RollText } from '@/components/ui/RollText'
 import styles from './Hero.module.css'
+import { HeroPlay } from './HeroPlay'
 
 /**
  * Everything here is static, so it prerenders into the shell and paints immediately. The carousel
@@ -12,16 +12,10 @@ import styles from './Hero.module.css'
  */
 export function Hero({ carousel, stats, gamesAnchor }: { carousel?: ReactNode; stats?: ReactNode; gamesAnchor: string }) {
   return (
-    // data-parallax: the balls drift away from the pointer, each by its data-depth (MotionLayer).
-    <section className={styles.hero} aria-labelledby="hero-title" data-parallax>
+    <section className={styles.hero} aria-labelledby="hero-title">
       <div className={styles.grid} aria-hidden="true" />
-      <div className={styles.balls} aria-hidden="true">
-        {(['football', 'basketball', 'tennis'] as const).map((sport, index) => (
-          <span key={sport} data-sport={sport} className={styles.ball} data-depth={[28, 44, 62][index]}>
-            <SportIcon sport={sport} size={44} />
-          </span>
-        ))}
-      </div>
+      <div className={styles.gridGlow} aria-hidden="true" />
+      <HeroPlay />
       <div className={styles.content}>
         <p className={styles.eyebrow}>
           <span className={styles.eyebrowDot} aria-hidden="true" />

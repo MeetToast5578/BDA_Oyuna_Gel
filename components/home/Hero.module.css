@@ -52,7 +52,8 @@
 }
 
 /* 12-column / 100px grid of 1px white lines at 6% opacity. */
-.grid {
+.grid,
+.gridGlow {
   position: absolute;
   inset: 0;
   opacity: 0.06;
@@ -64,6 +65,57 @@
     calc(100% / 12) 100%,
     100% 100px;
   background-position: -1px 0, 0 -32px;
+}
+
+/*
+ * The same grid, bright, shown only in a circle around the mouse (--mx/--my from HeroPlay), like a
+ * floodlight sweeping the pitch markings, with a warm glow under it.
+ */
+.gridGlow {
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  -webkit-mask-image: radial-gradient(280px circle at var(--mx, 50%) var(--my, 50%), #000, transparent 75%);
+  mask-image: radial-gradient(280px circle at var(--mx, 50%) var(--my, 50%), #000, transparent 75%);
+}
+
+.gridGlow::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(200px circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--color-accent) 35%, transparent), transparent 70%);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .hero:hover .gridGlow {
+    opacity: 0.6;
+  }
+}
+
+/* The ring a click on the background sends out (HeroPlay). */
+.shock {
+  position: absolute;
+  z-index: 0;
+  width: 760px;
+  height: 760px;
+  margin: -380px 0 0 -380px;
+  border: 2px solid rgba(255, 255, 255, 0.55);
+  border-radius: 50%;
+  box-shadow:
+    0 0 24px color-mix(in srgb, var(--color-accent) 60%, transparent),
+    inset 0 0 24px color-mix(in srgb, var(--color-accent) 40%, transparent);
+  pointer-events: none;
+  animation: shock 0.75s var(--ease-out) forwards;
+}
+
+@keyframes shock {
+  from {
+    transform: scale(0.02);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1);
+    opacity: 0;
+  }
 }
 
 .content {
@@ -146,6 +198,30 @@
   color: var(--sport);
   backdrop-filter: blur(6px);
   animation: float 6s ease-in-out infinite alternate;
+  /* Grab and throw (HeroPlay). */
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+  transition: scale 0.2s var(--ease-out), box-shadow 0.2s ease;
+}
+
+.ball img {
+  pointer-events: none;
+  -webkit-user-drag: none;
+  user-select: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ball:hover {
+    scale: 1.08;
+  }
+}
+
+.ball[data-held] {
+  scale: 1.15;
+  cursor: grabbing;
+  box-shadow: 0 26px 50px -14px var(--sport);
+  animation-play-state: paused;
 }
 
 .ball:nth-child(1) {
