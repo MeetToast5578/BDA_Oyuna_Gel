@@ -1,5 +1,6 @@
 import Link from 'next/link'
 
+import { ToplariPartlat } from '@/components/games/ToplariPartlat'
 import { BallMascot, HoopGame } from '@/components/site/NotFoundPlay'
 import { buttonClass } from '@/components/ui/button'
 import styles from '@/components/site/NotFound.module.css'
@@ -16,6 +17,7 @@ export default function NotFound() {
       <Link href="/" className={buttonClass('primary', 'md')} data-magnetic>
         Ana səhifəyə qayıt
       </Link>
+      <ToplariPartlat />
       <HoopGame />
     </div>
   )
