@@ -26,6 +26,11 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        // The 404 game's images and fonts never change under the same name, so a repeat play fetches nothing.
+        source: "/toplari-partlat/a/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=604800" }],
+      },
+      {
         // The service worker for phone notifications: never served from a cache, so a fix reaches phones.
         source: "/sw.js",
         headers: [{ key: "Cache-Control", value: "no-cache, no-store, must-revalidate" }],

@@ -1,0 +1,1142 @@
+<!doctype html>
+<html lang="az">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Topları partlat</title>
+<!-- Readable source of the 404 mini-game. `node scripts/toplari-partlat/build.mjs` minifies it into public/toplari-partlat/. -->
+<style>
+/*@fonts*/
+  /* One committed look: the OyunaGəl night pitch; the board hangs from the stand, a goal waits below. */
+  :root {
+    --sky-top: #1b1367;
+    --amber: #e8a33d;
+    --ink: #ffffff;
+    --ink-soft: rgba(255, 255, 255, 0.74);
+    --glass: rgba(255, 255, 255, 0.1);
+    --glass-line: rgba(255, 255, 255, 0.24);
+    --card: #ffffff;
+    --card-ink: #17123d;
+    --card-soft: #5d5a75;
+    --brand: #3525cd;
+    --violet: #7b6cff;
+    /* The website's motion curves. */
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+    --font-display: 'Space Grotesk', ui-rounded, system-ui, sans-serif;
+    --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    color-scheme: dark;
+  }
+  html, body { height: 100%; }
+  [hidden] { display: none !important; }
+  body { margin: 0; overflow: hidden; background: var(--sky-top); color: var(--ink); font-family: var(--font-body); font-size: 14px; -webkit-tap-highlight-color: transparent; }
+  .stage { position: fixed; inset: 0; touch-action: none; user-select: none; -webkit-user-select: none; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; }
+  .hud {
+    position: absolute; inset: 0 0 auto;
+    display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px;
+    padding: calc(env(safe-area-inset-top, 0px) + 10px) max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px));
+    pointer-events: none;
+  }
+  .left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .label { display: grid; gap: 1px; min-width: 0; }
+  .brand { font-family: var(--font-display); font-weight: 700; font-size: 16px; letter-spacing: -0.01em; }
+  .brand span { color: var(--amber); }
+  .mode { font-size: 12px; font-weight: 600; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .score { font-family: var(--font-display); font-weight: 700; font-size: 28px; font-variant-numeric: tabular-nums; text-align: center; }
+  .right { display: flex; align-items: center; justify-content: flex-end; gap: 8px; pointer-events: auto; }
+  .best { padding: 7px 11px; border: 1px solid var(--glass-line); border-radius: 999px; background: var(--glass); font-size: 12.5px; font-weight: 600; color: var(--ink-soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .best b { color: var(--ink); font-family: var(--font-display); }
+  .icon-btn { pointer-events: auto; display: grid; place-items: center; width: 38px; height: 38px; flex: none; padding: 0; border: 1px solid var(--glass-line); border-radius: 50%; background: var(--glass); color: var(--ink); cursor: pointer; }
+  .icon-btn:focus-visible, .btn:focus-visible, .lvl:focus-visible, .mode-btn:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+  @media (max-width: 420px) { .best { display: none; } .score { font-size: 24px; } }
+
+  .overlay { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px max(16px, env(safe-area-inset-right, 0px)) 24px max(16px, env(safe-area-inset-left, 0px)); background: rgba(18, 12, 70, 0.55); backdrop-filter: blur(4px); overflow-y: auto; }
+  .card { width: min(380px, 100%); display: grid; gap: 14px; padding: 24px 22px 20px; border-radius: 22px; background: var(--card); color: var(--card-ink); text-align: center; box-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.7); animation: pop 0.35s cubic-bezier(.34, 1.56, .64, 1); }
+  @keyframes pop { from { transform: scale(0.92); opacity: 0; } }
+  .card h1 { margin: 0; font-family: var(--font-display); font-size: 30px; letter-spacing: -0.02em; color: var(--brand); text-wrap: balance; }
+  .card h2 { margin: 0; font-family: var(--font-display); font-size: 18px; color: var(--card-ink); }
+  .card p { margin: 0; font-size: 13.5px; color: var(--card-soft); }
+  .final { font-family: var(--font-display); font-size: 60px; line-height: 1; font-weight: 700; color: var(--brand); font-variant-numeric: tabular-nums; }
+  .final small { display: block; margin-top: 6px; font: 600 14px var(--font-body); color: var(--card-soft); }
+  .record { justify-self: center; padding: 5px 12px; border-radius: 999px; background: #fff3dc; color: #5c3a0e; font-weight: 600; font-size: 13px; }
+  .stars { display: flex; justify-content: center; gap: 8px; font-size: 40px; line-height: 1; }
+  .stars span { color: #e2dff5; }
+  .stars span.on { color: var(--amber); animation: star 0.5s cubic-bezier(.34, 1.56, .64, 1) backwards; }
+  .stars span.on:nth-child(2) { animation-delay: 0.15s; }
+  .stars span.on:nth-child(3) { animation-delay: 0.3s; }
+  @keyframes star { from { transform: scale(0.2) rotate(-40deg); opacity: 0; } }
+  .actions { display: grid; gap: 8px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 14px; border: 1px solid transparent; border-radius: 12px; font: 600 15px var(--font-body); text-decoration: none; cursor: pointer; }
+  .btn-primary { background: var(--brand); color: #fff; }
+  .btn-accent { background: var(--amber); color: #2a1a04; }
+  .btn-outline { background: #fff; color: var(--brand); border-color: #cfcaf5; }
+  .btn-ghost { background: transparent; color: var(--card-soft); min-height: 36px; }
+
+  .modes { display: grid; gap: 10px; }
+  .mode-btn { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; padding: 14px 16px; border: 1px solid #e4e1f7; border-radius: 16px; background: #f7f6ff; color: var(--card-ink); text-align: left; font: inherit; cursor: pointer; }
+  .mode-btn:hover { border-color: #b9b2f2; }
+  .mode-btn .ico { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--brand); color: #fff; font-size: 20px; }
+  .mode-btn:nth-child(2) .ico { background: var(--amber); color: #2a1a04; }
+  .mode-btn:nth-child(3) .ico { background: #22a05a; }
+  .mode-btn b { display: block; font-family: var(--font-display); font-size: 16px; }
+  .mode-btn small { display: block; margin-top: 2px; font-size: 12.5px; color: var(--card-soft); }
+  .mode-btn .meta { font: 700 13px var(--font-display); color: var(--brand); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+  .map { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px 8px; padding: 6px 2px; }
+  .lvl { position: relative; display: grid; place-items: center; aspect-ratio: 1; border: 0; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #8f82ff, var(--brand)); color: #fff; font: 700 16px var(--font-display); cursor: pointer; box-shadow: 0 6px 14px -8px rgba(53, 37, 205, 0.8); }
+  .lvl[disabled] { background: #e9e7f6; color: #b3aed3; box-shadow: none; cursor: not-allowed; }
+  .lvl .st { position: absolute; bottom: -9px; left: 50%; transform: translateX(-50%); font-size: 10px; letter-spacing: -1px; color: var(--amber); white-space: nowrap; }
+  .lvl .st i { font-style: normal; color: #d5d1ec; }
+
+  /* ---- Pointer effects, the same as on oyunagel.az (no magnetic pull). ---- */
+  .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  [data-spotlight], [data-tilt], .fx-press { position: relative; }
+  .modes { perspective: 900px; }
+  .map { perspective: 600px; }
+
+  /* Spotlight: a light that runs along the edge at the pointer. */
+  @media (hover: hover) and (pointer: fine) {
+    [data-spotlight]::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      padding: 1.5px;
+      border-radius: inherit;
+      background: radial-gradient(180px circle at var(--mx, 50%) var(--my, 50%), var(--amber), color-mix(in srgb, var(--violet) 70%, transparent) 45%, transparent 75%);
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      -webkit-mask-composite: xor;
+      mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+    [data-spotlight]:hover::after { opacity: 1; }
+    /* "glow": a faint wash of light inside, on the pale cards. */
+    [data-spotlight='glow']:hover { background-image: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--violet) 14%, transparent), transparent 70%); }
+  }
+
+  /* Tilt: the element leans toward the pointer (the script sets `rotate`), with a sliding glare. */
+  [data-tilt] { transition: rotate 0.5s var(--ease-out), transform 0.45s var(--ease-spring), border-color 0.15s ease; }
+  [data-tilt][data-tilting] { transition: rotate 0.08s linear, transform 0.45s var(--ease-spring), border-color 0.15s ease; }
+  [data-tilt]::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    border-radius: inherit;
+    background: radial-gradient(260px circle at var(--gx, 50%) var(--gy, 0%), rgba(255, 255, 255, 0.35), transparent 60%);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+  }
+  [data-tilt][data-tilting]::before { opacity: 1; }
+
+  /* Press: a ripple from the press point, a quick squash and a springy release. */
+  .fx-press { overflow: hidden; isolation: isolate; }
+  .btn, .icon-btn, .lvl { transition: transform 0.45s var(--ease-spring), background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease; }
+  .btn:active, .icon-btn:active, .mode-btn:active, .lvl:not([disabled]):active { transform: scale(0.96); transition-duration: 0.08s; }
+  .fx-ripple { position: absolute; z-index: -1; border-radius: 50%; background: currentColor; opacity: 0.22; transform: scale(0); pointer-events: none; animation: fx-ripple 0.6s var(--ease-out) forwards; }
+  @keyframes fx-ripple { to { opacity: 0; transform: scale(1); } }
+
+  /* Outline buttons: the colour pours in from where the pointer entered and drains where it leaves. */
+  .btn-outline::before {
+    content: '';
+    position: absolute;
+    top: var(--fy, 50%);
+    left: var(--fx, 50%);
+    z-index: -1;
+    width: 260%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--brand);
+    translate: -50% -50%;
+    scale: 0;
+    pointer-events: none;
+    transition: scale 0.5s var(--ease-out);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .btn-outline:hover::before { scale: 1; }
+    .btn-outline:hover { color: #fff; }
+  }
+
+  /* Letter roll: each letter rolls up and is replaced by itself, one after another. */
+  .fx-roll-letter { display: inline-block; height: 1.2em; margin-block: -0.1em; overflow: hidden; line-height: 1.2; vertical-align: top; }
+  .fx-roll-letter > span { display: block; transition: transform 0.45s var(--ease-out); transition-delay: calc(var(--i) * 18ms); }
+  .fx-roll-space { display: inline-block; width: 0.28em; }
+  @media (hover: hover) and (pointer: fine) { :hover > .fx-roll .fx-roll-letter > span { transform: translateY(-100%); } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .card, .stars span.on, .fx-ripple { animation: none; }
+    [data-tilt], .fx-roll-letter > span, .btn-outline::before { transition: none; }
+  }
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <canvas id="c" role="img" aria-label="Topları partlat: eyni topları üç və daha çox birləşdir"></canvas>
+  <div class="hud">
+    <div class="left">
+      <button class="icon-btn fx-press" id="menuBtn" type="button" aria-label="Menyu" data-spotlight>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+      <div class="label"><div class="brand">Oyuna<span>Gəl</span></div><div class="mode" id="modeLabel">Dalğa 1</div></div>
+    </div>
+    <div class="score" id="score" aria-live="polite">0</div>
+    <div class="right">
+      <div class="best" id="bestBox">Rekord <b id="best">0</b></div>
+      <button class="icon-btn fx-press" id="sound" type="button" aria-label="Səsi aç" aria-pressed="false" data-spotlight>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path id="wave-icon" d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12" hidden/><path id="mute" d="m16 9 5 6m0-6-5 6"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="overlay" id="menu">
+    <div class="card" data-spotlight role="dialog" aria-labelledby="menu-title">
+      <h1 id="menu-title">Topları partlat</h1>
+      <p>Eyni topları üç və daha çox birləşdir. Toplar xəttə çatmasın.</p>
+      <div class="modes">
+        <button class="mode-btn fx-press" data-spotlight="glow" data-tilt="6" id="playEndless" type="button"><span class="ico" aria-hidden="true">∞</span><span><b>Sonsuz oyun</b><small>Sıralar enir, nə qədər dayanarsan?</small></span><span class="meta" id="metaEndless"></span></button>
+        <button class="mode-btn fx-press" data-spotlight="glow" data-tilt="6" id="playLevels" type="button"><span class="ico" aria-hidden="true">★</span><span><b>Səviyyələr</b><small>18 meydança, hər birində 3 ulduz</small></span><span class="meta" id="metaLevels"></span></button>
+        <button class="mode-btn fx-press" data-spotlight="glow" data-tilt="6" id="playDaily" type="button"><span class="ico" aria-hidden="true">◷</span><span><b>Günün oyunu</b><small id="dailyDate">Hamı üçün eyni lövhə</small></span><span class="meta" id="metaDaily"></span></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay" id="mapView" hidden>
+    <div class="card" data-spotlight role="dialog" aria-labelledby="map-title">
+      <h2 id="map-title">Səviyyələr</h2>
+      <p id="mapStars"></p>
+      <div class="map" id="map"></div>
+      <button class="btn btn-ghost fx-press" id="mapBack" type="button">← Menyu</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="over" hidden>
+    <div class="card" data-spotlight role="dialog" aria-labelledby="over-title">
+      <h2 id="over-title">Toplar xəttə çatdı</h2>
+      <div class="final"><span id="final">0</span><small id="finalSub">xal</small></div>
+      <div class="record" id="newRecord" hidden>Yeni rekord!</div>
+      <p id="bestLine"></p>
+      <div class="actions">
+        <button class="btn btn-primary fx-press" id="again" type="button">Yenə oyna</button>
+        <div class="row">
+          <button class="btn btn-outline fx-press" id="share" type="button">Paylaş</button>
+          <a class="btn btn-accent fx-press" href="https://www.oyunagel.az/games" target="_blank" rel="noopener">Açıq oyunlar →</a>
+        </div>
+        <button class="btn btn-ghost fx-press" id="overMenu" type="button">← Menyu</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay" id="win" hidden>
+    <div class="card" data-spotlight role="dialog" aria-labelledby="win-title">
+      <h2 id="win-title">Səviyyə 1 keçildi!</h2>
+      <div class="stars" id="winStars" aria-label="Ulduzlar"><span>★</span><span>★</span><span>★</span></div>
+      <p id="winLine"></p>
+      <div class="actions">
+        <button class="btn btn-primary fx-press" id="nextLevel" type="button">Növbəti →</button>
+        <div class="row">
+          <button class="btn btn-outline fx-press" id="retryLevel" type="button">Yenidən</button>
+          <button class="btn btn-outline fx-press" id="winMap" type="button">Səviyyələr</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+(() => {
+  // ================================================================ setup
+  const IMAGES = { football: 'a/football.webp', basketball: 'a/basketball.webp', tennis: 'a/tennis.webp' }
+  const imgs = {}
+  for (const k in IMAGES) { const i = new Image(); i.src = IMAGES[k]; imgs[k] = i }
+  const MATCHABLE = ['football', 'basketball', 'tennis', 'amber', 'violet']
+  // Board specials: the golden ball (rescue it) and power-up bubbles you win by freeing them.
+  const PU_CELL = { pk: 'kubok', pc: 'card', ps: 'saat' }
+  const TINT = { football: '#ffffff', basketball: '#f07c2a', tennis: '#c6e83a', amber: '#e8a33d', violet: '#7b6cff', fit: '#ff5a5f', kubok: '#ffd27a', card: '#ff3b47', gold: '#ffd700', pk: '#ffd27a', pc: '#ff3b47', ps: '#7fd8ff' }
+  const PU_NAMES = { fit: 'Fit', kubok: 'Kubok', card: 'Qırmızı vərəqə', saat: 'Saat' }
+  const COLS = 11
+  const OPENING_ROWS = 8
+  const CHEERS = ['Əla!', 'Möhtəşəm!', 'Partlayış! 🔥', 'Usta!']
+
+  const stage = document.getElementById('stage'), canvas = document.getElementById('c'), ctx = canvas.getContext('2d')
+  const $ = (id) => document.getElementById(id)
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+  const store = {
+    get(k, fallback) { try { const v = localStorage.getItem(k); return v == null ? fallback : JSON.parse(v) } catch { return fallback } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} },
+  }
+
+  // Seeded randomness (mulberry32) for the daily board and the levels; visuals use Math.random.
+  function seeded(seed) {
+    let s = seed >>> 0
+    return () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296 }
+  }
+  let rand = Math.random
+  const pick = (a) => a[Math.floor(rand() * a.length)]
+  const bakuDate = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Baku' }).format(new Date())
+  // Browsers often lack Azerbaijani month names, so the label is built by hand: "1 Dek".
+  const MONTHS = ['Yan', 'Fev', 'Mar', 'Apr', 'May', 'İyn', 'İyl', 'Avq', 'Sen', 'Okt', 'Noy', 'Dek']
+  const bakuDateLabel = () => { const [, m, day] = bakuDate().split('-'); return `${Number(day)} ${MONTHS[Number(m) - 1]}` }
+  const dateSeed = (s) => s.split('').reduce((h, ch) => (Math.imul(h, 31) + ch.charCodeAt(0)) | 0, 7)
+
+  // ================================================================ layout
+  let W = 0, H = 0, dpr = 1, d = 40, rowH = 34, bx = 0, top = 74, launcher = { x: 0, y: 0 }, dangerY = 0, netTop = 0
+  function layout() {
+    dpr = Math.min(devicePixelRatio || 1, 2)
+    W = stage.clientWidth; H = stage.clientHeight
+    canvas.width = W * dpr; canvas.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+    // About 18 rows from the top to the line, so there is room to play.
+    d = Math.min((W - 16) / (COLS + 0.5), H / 19.5)
+    rowH = d * Math.sqrt(3) / 2
+    bx = (W - COLS * d) / 2
+    top = 74
+    launcher = { x: W / 2, y: H - Math.max(d * 1.7, 78) }
+    dangerY = launcher.y - d * 1.5
+    netTop = launcher.y - d * 0.75
+  }
+  addEventListener('resize', layout)
+
+  // ================================================================ grid
+  let rows = [], parity = 0, shiftY = 0
+  const shifted = (r) => (r + parity) % 2 === 1
+  const cols = (r) => (shifted(r) ? COLS - 1 : COLS)
+  const cellX = (r, c) => bx + d / 2 + c * d + (shifted(r) ? d / 2 : 0)
+  const cellY = (r) => top + d / 2 + r * rowH + shiftY
+  const get = (r, c) => (rows[r] ? rows[r][c] ?? null : null)
+  function neighbors(r, c) {
+    const o = shifted(r), list = [[r, c - 1], [r, c + 1]]
+    for (const dr of [-1, 1]) list.push(o ? [r + dr, c] : [r + dr, c - 1], o ? [r + dr, c + 1] : [r + dr, c])
+    return list.filter(([rr, cc]) => rr >= 0 && cc >= 0 && cc < cols(rr))
+  }
+  const ensureRow = (r) => { while (rows.length <= r) rows.push(Array(cols(rows.length)).fill(null)) }
+  const trim = () => { while (rows.length && rows[rows.length - 1].every((x) => !x)) rows.pop() }
+  const eachCell = (fn) => { for (let r = 0; r < rows.length; r++) for (let c = 0; c < rows[r].length; c++) if (rows[r][c]) fn(r, c, rows[r][c]) }
+  const typesOnBoard = () => { const s = new Set(); eachCell((r, c, t) => { if (MATCHABLE.includes(t)) s.add(t) }); return [...s] }
+  const boardEmpty = () => !rows.some((row) => row.some(Boolean))
+  const lowestRow = () => { for (let r = rows.length - 1; r >= 0; r--) if (rows[r].some(Boolean)) return r; return -1 }
+  const lowestBottom = () => { const r = lowestRow(); return r < 0 ? 0 : top + d / 2 + r * rowH + d / 2 }
+  function clusterRow(r, types, puChance = 0) {
+    const row = Array(cols(r)).fill(null)
+    for (let c = 0; c < row.length; c++) {
+      const left = row[c - 1], up = rows[r - 1] && rows[r - 1][c]
+      row[c] = rand() < 0.38 && MATCHABLE.includes(left) ? left : rand() < 0.3 && types.includes(up) ? up : pick(types)
+      if (puChance && rand() < puChance) row[c] = pick(['pk', 'pc', 'ps'])
+    }
+    return row
+  }
+  // Remove anything not hanging from the ceiling (used after building a level shape).
+  function settleSilently() {
+    const seen = reachable()
+    eachCell((r, c) => { if (!seen.has(r + ',' + c)) rows[r][c] = null })
+    trim()
+  }
+  function reachable() {
+    const seen = new Set(), stack = []
+    for (let c = 0; c < cols(0); c++) if (get(0, c)) { seen.add('0,' + c); stack.push([0, c]) }
+    while (stack.length) {
+      const [r, c] = stack.pop()
+      for (const [nr, nc] of neighbors(r, c)) { const k = nr + ',' + nc; if (!seen.has(k) && get(nr, nc)) { seen.add(k); stack.push([nr, nc]) } }
+    }
+    return seen
+  }
+
+  // ================================================================ levels
+  // 9 shapes × 2 tiers. Shapes work on a cell's horizontal position u (0…10.5) and its row.
+  const SHAPES = {
+    full: () => true,
+    pyramid: (r, u, R) => Math.abs(u - 5.25) <= 5.6 - (r * 4.2) / R,
+    diamond: (r, u, R) => Math.abs(u - 5.25) / 5.6 + Math.abs(r - (R - 1) / 2) / (R / 2 + 0.6) <= 1,
+    stripes: () => true,
+    columns: () => true,
+    wings: (r, u) => Math.abs(u - 2.4) < 2.6 || Math.abs(u - 8.1) < 2.6 || r < 2,
+    arrow: (r, u) => Math.abs(u - 5.25) <= 1.6 + r * 0.75,
+    zigzag: (r, u) => r < 1 || (u + r * 1.6) % 5.5 < 3.6,
+    heart: (r, u, R) => { const y = 1.1 - (r / (R - 1)) * 2.2, x = (u - 5.25) / 4.4; return (x * x + y * y - 1) ** 3 - x * x * y * y * y <= 0.02 || r === 0 },
+  }
+  const SHAPE_ORDER = ['full', 'pyramid', 'stripes', 'diamond', 'columns', 'wings', 'arrow', 'zigzag', 'heart']
+  const GOALS = ['clear', 'clear', 'gold', 'clear', 'score', 'gold', 'clear', 'score', 'gold']
+  const LEVELS = Array.from({ length: 18 }, (_, i) => {
+    const tier = Math.floor(i / 9)
+    return { shape: SHAPE_ORDER[i % 9], rows: 5 + (i % 9 > 4 ? 2 : 1) + tier * 2, types: Math.min(5, 3 + Math.floor(i / 4)), goal: GOALS[i % 9], golds: 1 + tier, pus: tier + (i % 3 === 2 ? 1 : 0) }
+  })
+  function buildLevel(i) {
+    const L = LEVELS[i]
+    rand = seeded(9001 + i * 7919)
+    rows = []; parity = 0; shiftY = 0
+    const types = MATCHABLE.slice(0, L.types)
+    for (let r = 0; r < L.rows; r++) {
+      const row = clusterRow(r, types)
+      rows.push(row.map((t, c) => {
+        const u = c + (shifted(r) ? 0.5 : 0)
+        if (!SHAPES[L.shape](r, u, L.rows)) return null
+        if (L.shape === 'stripes') return types[Math.floor(r / 2) % types.length]
+        if (L.shape === 'columns') return types[Math.floor(u / (11 / types.length)) % types.length]
+        return t
+      }))
+    }
+    settleSilently()
+    // Golden balls hang low in the shape; power-up bubbles sit in the middle rows.
+    const cells = []
+    eachCell((r, c) => cells.push([r, c]))
+    const low = cells.filter(([r]) => r >= Math.max(1, lowestRow() - 1))
+    if (L.goal === 'gold') for (let g = 0; g < L.golds && low.length; g++) { const [r, c] = low.splice(Math.floor(rand() * low.length), 1)[0]; rows[r][c] = 'gold' }
+    const mid = cells.filter(([r, c]) => r >= 1 && MATCHABLE.includes(rows[r][c]))
+    for (let p = 0; p < L.pus && mid.length; p++) { const [r, c] = mid.splice(Math.floor(rand() * mid.length), 1)[0]; rows[r][c] = pick(['pk', 'pc', 'ps']) }
+    let balls = 0
+    eachCell(() => balls++)
+    const par = Math.ceil(balls / 4.2)
+    return { ...L, par, shots: par + 12, target: L.goal === 'score' ? Math.round((balls * 14) / 50) * 50 : 0, golds: L.goal === 'gold' ? countType('gold') : 0 }
+  }
+  const countType = (t) => { let n = 0; eachCell((r, c, x) => { if (x === t) n++ }); return n }
+  const progress = () => store.get('oyunagel-bubble-levels', { stars: [] })
+  const unlocked = (i) => i === 0 || (progress().stars[i - 1] || 0) > 0
+
+  // ================================================================ game state
+  let mode = 'endless', state = 'menu', wave = 1, score = 0, misses = 0, combo = 0, popsTowardFit = 0, warned = false
+  let levelIndex = 0, level = null, shotsLeft = 0, shotsUsed = 0, goldLeft = 0
+  let current = null, next = null, shot = null, aim = -Math.PI / 2, aiming = false, tray = []
+  let meter = 0, fever = 0, kickT = 0, time = 0
+  let popping = [], falling = [], particles = [], texts = [], confetti = [], wobble = new Map(), shake = 0, pushAnim = 0, goalFlash = 0
+
+  const waveTypes = () => (wave === 1 ? MATCHABLE.slice(0, 4) : MATCHABLE)
+  const missLimit = () => Math.max(4, 7 - wave)
+  function deal() {
+    const on = typesOnBoard()
+    return pick(on.length ? on : mode === 'level' ? MATCHABLE.slice(0, level.types) : waveTypes())
+  }
+  function setLabel() {
+    $('modeLabel').textContent =
+      mode === 'level' ? `Səviyyə ${levelIndex + 1} · ${goalText()}` : mode === 'daily' ? `Günün oyunu · ${bakuDateLabel()}` : `Dalğa ${wave}`
+    const best = mode === 'daily' ? store.get('oyunagel-bubble-daily-' + bakuDate(), 0) : mode === 'level' ? (progress().stars[levelIndex] || 0) + '★' : store.get('oyunagel-bubble-best', 0)
+    $('best').textContent = best
+    $('bestBox').firstChild.textContent = mode === 'level' ? 'Ən yaxşı ' : 'Rekord '
+  }
+  const goalText = () => (!level ? '' : level.goal === 'clear' ? 'Hamısını təmizlə' : level.goal === 'gold' ? `Qızıl topu xilas et (${goldLeft})` : `${level.target} xal topla`)
+  function resetRound() {
+    score = 0; misses = 0; combo = 0; popsTowardFit = 0; warned = false; meter = 0; fever = 0; tray = []
+    popping = []; falling = []; particles = []; texts = []; confetti = []; shot = null; wobble = new Map(); shiftY = 0; pushAnim = 0
+    $('score').textContent = '0'
+    hideAll()
+    state = 'playing'
+  }
+  function startEndless() {
+    mode = 'endless'; wave = 1; rand = Math.random; resetRound()
+    rows = []; parity = 0
+    for (let r = 0; r < OPENING_ROWS; r++) rows.push(clusterRow(r, waveTypes()))
+    current = deal(); next = deal(); setLabel()
+  }
+  function startDaily() {
+    mode = 'daily'; wave = 2; rand = seeded(dateSeed(bakuDate())); resetRound()
+    rows = []; parity = 0
+    for (let r = 0; r < OPENING_ROWS + 1; r++) rows.push(clusterRow(r, MATCHABLE, 0.04))
+    current = deal(); next = deal(); setLabel()
+  }
+  function startLevel(i) {
+    mode = 'level'; levelIndex = i; resetRound()
+    level = buildLevel(i)
+    shotsLeft = level.shots; shotsUsed = 0; goldLeft = level.golds
+    current = deal(); next = deal(); setLabel()
+    texts.push({ text: goalText(), x: W / 2, y: H * 0.5, t: 0, big: true, center: true, long: true })
+  }
+
+  // ================================================================ sound (muted until turned on)
+  let audio = null, soundOn = false
+  function blip(freq, dur, type = 'sine', vol = 0.2, delay = 0) {
+    if (!soundOn) return
+    audio ??= new (window.AudioContext || window.webkitAudioContext)()
+    const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + delay
+    o.type = type; o.frequency.setValueAtTime(freq, t); o.frequency.exponentialRampToValueAtTime(Math.max(40, freq * 0.5), t + dur)
+    g.gain.setValueAtTime(0.0001, audio.currentTime); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur)
+    o.connect(g).connect(audio.destination); o.start(t); o.stop(t + dur + 0.02)
+  }
+  function crowd() {
+    if (!soundOn) return
+    audio ??= new (window.AudioContext || window.webkitAudioContext)()
+    // A short burst of filtered noise: the stand roaring.
+    const len = audio.sampleRate * 1.2, buf = audio.createBuffer(1, len, audio.sampleRate), data = buf.getChannelData(0)
+    for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.sin((Math.PI * i) / len)
+    const src = audio.createBufferSource(), f = audio.createBiquadFilter(), g = audio.createGain()
+    f.type = 'bandpass'; f.frequency.value = 900; g.gain.value = 0.25
+    src.buffer = buf; src.connect(f).connect(g).connect(audio.destination); src.start()
+  }
+  $('sound').addEventListener('click', () => {
+    soundOn = !soundOn
+    $('sound').setAttribute('aria-pressed', String(soundOn)); $('sound').setAttribute('aria-label', soundOn ? 'Səsi bağla' : 'Səsi aç')
+    $('wave-icon').hidden = !soundOn; $('mute').hidden = soundOn
+    if (soundOn) blip(520, 0.1, 'triangle')
+  })
+
+  // ================================================================ aiming and shooting
+  const MIN_A = -Math.PI + 0.14, MAX_A = -0.14
+  const clampAim = (a) => Math.max(MIN_A, Math.min(MAX_A, a))
+  const nextPos = () => ({ x: launcher.x - d * 2.3, y: launcher.y + d * 0.25 })
+  const trayPos = (i) => ({ x: launcher.x + d * 1.9 + i * d * 0.95, y: launcher.y + d * 0.25 })
+  function setAimTo(px, py) { const a = Math.atan2(py - launcher.y, px - launcher.x); if (a < 0) aim = clampAim(a); return a < 0 }
+  function swap() { if (!shot && state === 'playing' && next) { [current, next] = [next, current]; blip(300, 0.06, 'triangle', 0.12) } }
+  function useTray(i) {
+    if (shot || state !== 'playing' || !tray[i]) return
+    const kind = tray.splice(i, 1)[0]
+    if (MATCHABLE.includes(current)) next = current
+    current = kind
+    blip(700, 0.1, 'triangle', 0.15)
+  }
+  function shoot() {
+    if (shot || state !== 'playing') return
+    if (mode === 'level' && shotsLeft <= 0) return
+    const speed = Math.max(900, H * 1.9)
+    shot = { x: launcher.x, y: launcher.y, vx: Math.cos(aim) * speed, vy: Math.sin(aim) * speed, type: current, bounces: 0 }
+    current = next; next = deal()
+    kickT = 0.18
+    if (mode === 'level') { shotsLeft--; shotsUsed++ }
+    blip(220, 0.08, 'square', 0.06)
+  }
+  const local = (e) => { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top } }
+  canvas.addEventListener('pointermove', (e) => { const p = local(e); if (e.pointerType === 'mouse' || aiming) setAimTo(p.x, p.y) })
+  canvas.addEventListener('pointerdown', (e) => {
+    if (state !== 'playing') return
+    const p = local(e), n = nextPos()
+    if (Math.hypot(p.x - n.x, p.y - n.y) < d * 0.8) return swap()
+    for (let i = 0; i < 3; i++) { const t = trayPos(i); if (Math.hypot(p.x - t.x, p.y - t.y) < d * 0.5) return useTray(i) }
+    if (e.pointerType === 'mouse') { if (setAimTo(p.x, p.y)) shoot(); return }
+    // Touch: aim while the finger is down, shoot on release.
+    setAimTo(p.x, p.y); aiming = true
+    canvas.setPointerCapture(e.pointerId)
+  })
+  canvas.addEventListener('pointerup', (e) => { if (!aiming) return; aiming = false; const p = local(e); if (setAimTo(p.x, p.y)) shoot() })
+  canvas.addEventListener('pointercancel', () => (aiming = false))
+  addEventListener('keydown', (e) => {
+    if (e.target.closest && e.target.closest('button, a')) return
+    if (state !== 'playing') return
+    if (e.code === 'ArrowLeft') { aim = clampAim(aim - 0.05); e.preventDefault() }
+    if (e.code === 'ArrowRight') { aim = clampAim(aim + 0.05); e.preventDefault() }
+    if (e.code === 'ArrowUp') { swap(); e.preventDefault() }
+    if (e.code === 'Space') { shoot(); e.preventDefault() }
+    if (/^Digit[123]$/.test(e.code)) useTray(Number(e.code.slice(5)) - 1)
+  })
+
+  // The path a shot would take: bouncing off the side walls until it meets a ball or the ceiling.
+  function trace(x, y, ux, uy, maxLen) {
+    const pts = [{ x, y }], step = d / 4
+    let travelled = 0
+    while (travelled < maxLen) {
+      x += ux * step; y += uy * step; travelled += step
+      if (x < bx + d / 2) { x = bx + d / 2; ux = Math.abs(ux); pts.push({ x, y }) }
+      if (x > bx + COLS * d - d / 2) { x = bx + COLS * d - d / 2; ux = -Math.abs(ux); pts.push({ x, y }) }
+      if (y <= top + d / 2 || hitsBall(x, y)) break
+    }
+    pts.push({ x, y })
+    return pts
+  }
+  function hitsBall(x, y) {
+    for (let r = 0; r < rows.length; r++) for (let c = 0; c < rows[r].length; c++) if (rows[r][c] && Math.hypot(x - cellX(r, c), y - cellY(r)) < d * 0.86) return true
+    return false
+  }
+  // Where a stopped shot settles: the nearest free cell that hangs from the ceiling or touches a ball.
+  function snap(x, y) {
+    const r0 = Math.max(0, Math.round((y - top - d / 2 - shiftY) / rowH))
+    let bestCell = null, bestDist = Infinity
+    for (let r = Math.max(0, r0 - 1); r <= r0 + 1; r++) for (let c = 0; c < cols(r); c++) {
+      if (get(r, c)) continue
+      if (r !== 0 && !neighbors(r, c).some(([rr, cc]) => get(rr, cc))) continue
+      const dist = Math.hypot(x - cellX(r, c), y - cellY(r))
+      if (dist < bestDist) { bestDist = dist; bestCell = [r, c] }
+    }
+    return bestCell ?? [r0, Math.max(0, Math.min(cols(r0) - 1, Math.round((x - bx - d / 2 - (shifted(r0) ? d / 2 : 0)) / d)))]
+  }
+
+  // ================================================================ landing
+  function land(s) {
+    const [r, c] = snap(s.x, s.y)
+    ensureRow(r)
+    let type = s.type
+    // The trophy becomes whatever type it touches most.
+    if (type === 'kubok') {
+      const counts = {}
+      for (const [nr, nc] of neighbors(r, c)) { const t = get(nr, nc); if (MATCHABLE.includes(t)) counts[t] = (counts[t] || 0) + 1 }
+      type = Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0] || pick(typesOnBoard().length ? typesOnBoard() : MATCHABLE)
+      texts.push({ text: 'Kubok!', x: cellX(r, c), y: cellY(r) - d, t: 0, big: true })
+    }
+    rows[r][c] = type
+    wobbleFrom(cellX(r, c), cellY(r))
+    let popped = []
+    if (type === 'fit' || type === 'card') {
+      // The whistle clears two balls around; the red card clears the whole row of the balls it hit.
+      const hitRow = type === 'card' ? (neighbors(r, c).filter(([nr, nc]) => get(nr, nc)).map(([nr]) => nr).sort((a, b) => a - b)[0] ?? r) : r
+      eachCell((rr, cc) => {
+        const inBlast = type === 'fit' ? Math.hypot(cellX(rr, cc) - cellX(r, c), cellY(rr) - cellY(r)) <= d * 2.15 : rr === hitRow || (rr === r && cc === c)
+        if (inBlast) popped.push([rr, cc])
+      })
+      texts.push({ text: type === 'fit' ? 'Fit! 📣' : 'Qırmızı vərəqə! 🟥', x: W / 2, y: cellY(r), t: 0, big: true, center: true })
+      if (!reduced.matches) shake = 0.3
+      blip(type === 'fit' ? 900 : 600, 0.3, 'sawtooth', 0.1)
+    } else {
+      const seen = new Set([r + ',' + c]), stack = [[r, c]]
+      while (stack.length) {
+        const [cr, cc] = stack.pop(); popped.push([cr, cc])
+        for (const [nr, nc] of neighbors(cr, cc)) { const k = nr + ',' + nc; if (!seen.has(k) && get(nr, nc) === type) { seen.add(k); stack.push([nr, nc]) } }
+      }
+      if (popped.length < 3) popped = []
+      // Power-up bubbles and gold right next to a match come loose with it.
+      if (popped.length) {
+        const extra = new Set()
+        for (const [pr, pc] of popped) for (const [nr, nc] of neighbors(pr, pc)) { const t = get(nr, nc); if (PU_CELL[t]) extra.add(nr + ',' + nc) }
+        for (const k of extra) popped.push(k.split(',').map(Number))
+      }
+    }
+
+    if (popped.length) {
+      // Pop in a ripple outward from where the shot landed.
+      const order = popped.map(([pr, pc]) => ({ pr, pc, dist: Math.hypot(cellX(pr, pc) - cellX(r, c), cellY(pr) - cellY(r)) / d })).sort((a, b) => a.dist - b.dist)
+      order.forEach(({ pr, pc, dist }, i) => { popCell(pr, pc, Math.min(0.6, dist * 0.035 * 1.6), i) })
+      const dropped = dropFloating()
+      const bank = s.bounces > 0
+      combo++; misses = 0; warned = false
+      let gained = order.length * 10 + dropped * 20
+      const mult = Math.min(3, combo) * (bank ? 1.5 : 1) * (fever > 0 ? 2 : 1)
+      gained = Math.round(gained * mult)
+      score += gained
+      popsTowardFit += order.length
+      texts.push({ text: '+' + gained, x: cellX(r, c), y: cellY(r) - d * 0.6, t: 0 })
+      if (bank) texts.push({ text: 'Divardan! ×1.5', x: W / 2, y: H * 0.52, t: 0, big: true, center: true })
+      if (combo >= 2) texts.push({ text: CHEERS[(combo - 2) % CHEERS.length] + ' ×' + Math.min(3, combo), x: W / 2, y: H * 0.42, t: 0, big: true, center: true })
+      fillMeter(order.length * 4 + dropped * 3 + (combo >= 2 ? 6 : 0) + (bank ? 8 : 0))
+      if (popsTowardFit >= 15) { popsTowardFit = 0; earn('fit') }
+      if (combo === 3) earn('kubok')
+      if (dropped >= 6) earn('card')
+    } else {
+      combo = 0
+      if (mode !== 'level') misses++
+      blip(160, 0.08, 'sine', 0.15)
+    }
+    trim()
+    $('score').textContent = score
+    afterShot()
+  }
+  function afterShot() {
+    if (mode === 'level') {
+      setLabel()
+      const done = level.goal === 'clear' ? boardEmpty() : level.goal === 'gold' ? goldLeft <= 0 : score >= level.target
+      if (done) return levelWon()
+      if (boardEmpty() && level.goal !== 'clear') return levelWon()
+      if (lowestBottom() > dangerY) return gameOver('Toplar xəttə çatdı')
+      if (shotsLeft <= 0) return gameOver('Atışlar bitdi')
+      return
+    }
+    if (boardEmpty()) return waveCleared()
+    if (misses === missLimit() - 1 && !warned) { warned = true; if (!reduced.matches) shake = 0.18 }
+    if (misses >= missLimit()) pushRow()
+    if (lowestBottom() > dangerY) gameOver('Toplar xəttə çatdı')
+  }
+  function popCell(r, c, delay, i) {
+    const type = rows[r][c]
+    rows[r][c] = null
+    if (PU_CELL[type]) earn(PU_CELL[type])
+    if (type === 'gold') rescueGold(cellX(r, c), cellY(r))
+    popping.push({ x: cellX(r, c), y: cellY(r), type, t: -delay, sounded: false, i })
+  }
+  function rescueGold(x, y) {
+    goldLeft = Math.max(0, goldLeft - 1)
+    texts.push({ text: 'Qızıl top! ⭐', x, y: y - d, t: 0, big: true })
+    blip(1040, 0.35, 'triangle', 0.18)
+  }
+  function dropFloating() {
+    const seen = reachable()
+    let n = 0
+    eachCell((r, c, t) => {
+      if (seen.has(r + ',' + c)) return
+      falling.push({ x: cellX(r, c), y: cellY(r), vx: (Math.random() - 0.5) * d * 3, vy: -d * 2, type: t, rot: 0, landed: false, life: 0 })
+      if (PU_CELL[t]) earn(PU_CELL[t])
+      if (t === 'gold') rescueGold(cellX(r, c), cellY(r))
+      rows[r][c] = null; n++
+    })
+    if (n) texts.push({ text: 'GOL! +' + n * 20, x: W / 2, y: netTop - d * 0.6, t: 0, big: true, center: true, long: true, goal: true })
+    return n
+  }
+  function earn(kind) {
+    if (kind === 'saat') {
+      if (mode === 'level') shotsLeft += 3
+      else misses = Math.max(0, misses - 3)
+      texts.push({ text: 'Saat! +3 atış ⏱', x: W / 2, y: H * 0.47, t: 0, big: true, center: true })
+      blip(820, 0.2, 'triangle', 0.15)
+      return
+    }
+    if (tray.length >= 3) return
+    tray.push(kind)
+    texts.push({ text: PU_NAMES[kind] + ' qazandın!', x: launcher.x, y: launcher.y - d * 1.7, t: 0, big: true })
+    blip(760, 0.18, 'triangle', 0.15)
+  }
+  function fillMeter(n) {
+    if (fever > 0) return
+    meter = Math.min(100, meter + n)
+    if (meter >= 100) {
+      fever = 10; meter = 0
+      texts.push({ text: 'Tribuna coşur! ×2', x: W / 2, y: H * 0.36, t: 0, big: true, center: true, long: true, gold: true })
+      crowd()
+    }
+  }
+  function wobbleFrom(x, y) {
+    if (reduced.matches) return
+    eachCell((r, c) => {
+      const dx = cellX(r, c) - x, dy = cellY(r) - y, dist = Math.hypot(dx, dy)
+      if (dist === 0 || dist > d * 2.3) return
+      const k = (1 - dist / (d * 2.3)) * d * 2.4
+      const w = wobble.get(r + ',' + c) || { ox: 0, oy: 0, vx: 0, vy: 0 }
+      w.vx += (dx / dist) * k; w.vy += (dy / dist) * k
+      wobble.set(r + ',' + c, w)
+    })
+  }
+  function pushRow() {
+    misses = 0; warned = false
+    const types = typesOnBoard()
+    parity ^= 1
+    rows.unshift(null)
+    rows[0] = clusterRow(0, types.length ? types : waveTypes(), 0.07)
+    wobble = new Map()
+    pushAnim = 0.25; shiftY = -rowH
+    blip(120, 0.25, 'sawtooth', 0.08)
+  }
+
+  // ================================================================ round ends
+  function hideAll() { for (const id of ['menu', 'mapView', 'over', 'win']) $(id).hidden = true }
+  function waveCleared() {
+    if (mode === 'daily') { score += 1000; $('score').textContent = score; burst(W / 2, H * 0.35); return gameOver('Lövhəni təmizlədin!') }
+    state = 'cleared'
+    score += 500 * wave; $('score').textContent = score
+    texts.push({ text: wave === 1 ? 'Səhifə tapıldı! +500' : 'Dalğa ' + wave + ' bitdi! +' + 500 * wave, x: W / 2, y: H * 0.4, t: 0, big: true, center: true, long: true })
+    burst(W / 2, H * 0.35)
+    blip(660, 0.4, 'triangle', 0.2)
+    setTimeout(() => {
+      if (state !== 'cleared') return
+      wave++; misses = 0; combo = 0
+      rows = []; parity = 0
+      for (let r = 0; r < Math.min(10, 5 + wave); r++) rows.push(clusterRow(r, waveTypes(), 0.05))
+      current = deal(); next = deal(); setLabel()
+      state = 'playing'
+    }, 1600)
+  }
+  function gameOver(title) {
+    state = 'over'
+    blip(100, 0.5, 'sine', 0.3)
+    let best, isRecord = false
+    if (mode === 'level') { best = null }
+    else {
+      const key = mode === 'daily' ? 'oyunagel-bubble-daily-' + bakuDate() : 'oyunagel-bubble-best'
+      best = store.get(key, 0)
+      isRecord = score > best
+      if (isRecord) { best = score; store.set(key, best) }
+    }
+    setLabel()
+    setTimeout(() => {
+      $('over-title').textContent = title
+      $('final').textContent = score
+      $('finalSub').textContent = mode === 'level' ? `xal · səviyyə ${levelIndex + 1}` : mode === 'daily' ? `xal · günün oyunu, ${bakuDateLabel()}` : `xal · dalğa ${wave}`
+      $('newRecord').hidden = !(isRecord && score > 0)
+      $('bestLine').textContent = mode === 'level' ? goalText() : 'Rekordun: ' + best
+      rollText($('again'), mode === 'level' ? 'Yenidən' : 'Yenə oyna')
+      $('over').hidden = false
+      $('again').focus({ preventScroll: true })
+    }, 550)
+  }
+  function levelWon() {
+    state = 'won'
+    const stars = shotsUsed <= level.par ? 3 : shotsUsed <= level.par + 5 ? 2 : 1
+    const p = progress()
+    p.stars[levelIndex] = Math.max(p.stars[levelIndex] || 0, stars)
+    store.set('oyunagel-bubble-levels', p)
+    burst(W / 2, H * 0.35)
+    blip(660, 0.4, 'triangle', 0.2); blip(880, 0.4, 'triangle', 0.18, 0.15)
+    setTimeout(() => {
+      $('win-title').textContent = `Səviyyə ${levelIndex + 1} keçildi!`
+      $('winStars').innerHTML = [0, 1, 2].map((i) => `<span class="${i < stars ? 'on' : ''}">★</span>`).join('')
+      $('winStars').setAttribute('aria-label', stars + ' ulduz')
+      $('winLine').textContent = `${shotsUsed} atış · ${score} xal · 3 ulduz üçün ${level.par} atış`
+      $('nextLevel').hidden = levelIndex >= LEVELS.length - 1
+      $('win').hidden = false
+      ;($('nextLevel').hidden ? $('winMap') : $('nextLevel')).focus({ preventScroll: true })
+    }, 700)
+  }
+
+  // ================================================================ menus
+  function showMenu() {
+    state = 'menu'; hideAll()
+    const p = progress(), stars = p.stars.reduce((a, b) => a + (b || 0), 0)
+    $('metaEndless').textContent = store.get('oyunagel-bubble-best', 0) ? '★ ' + store.get('oyunagel-bubble-best', 0) : ''
+    $('metaLevels').textContent = stars + '/54 ★'
+    $('dailyDate').textContent = bakuDateLabel() + ' · hamı üçün eyni lövhə'
+    const daily = store.get('oyunagel-bubble-daily-' + bakuDate(), 0)
+    $('metaDaily').textContent = daily ? daily + ' xal' : 'Yeni'
+    $('menu').hidden = false
+    $('playEndless').focus({ preventScroll: true })
+  }
+  function showMap() {
+    state = 'menu'; hideAll()
+    const p = progress()
+    $('map').innerHTML = LEVELS.map((_, i) => {
+      const s = p.stars[i] || 0, open = unlocked(i)
+      return `<button class="lvl fx-press" type="button" data-level="${i}" ${open ? 'data-spotlight data-tilt="14"' : 'disabled'} aria-label="Səviyyə ${i + 1}${open ? ', ' + s + ' ulduz' : ', bağlı'}">${i + 1}${open && s ? `<span class="st">${'★'.repeat(s)}<i>${'★'.repeat(3 - s)}</i></span>` : ''}</button>`
+    }).join('')
+    $('mapStars').textContent = `Ulduzlar: ${p.stars.reduce((a, b) => a + (b || 0), 0)} / 54`
+    $('mapView').hidden = false
+    const firstOpen = [...$('map').querySelectorAll('.lvl:not([disabled])')].pop()
+    firstOpen?.focus({ preventScroll: true })
+  }
+  $('map').addEventListener('click', (e) => { const b = e.target.closest('.lvl'); if (b && !b.disabled) startLevel(Number(b.dataset.level)) })
+  $('playEndless').addEventListener('click', startEndless)
+  $('playLevels').addEventListener('click', showMap)
+  $('playDaily').addEventListener('click', startDaily)
+  $('mapBack').addEventListener('click', showMenu)
+  $('menuBtn').addEventListener('click', showMenu)
+  $('overMenu').addEventListener('click', showMenu)
+  $('again').addEventListener('click', () => (mode === 'level' ? startLevel(levelIndex) : mode === 'daily' ? startDaily() : startEndless()))
+  $('nextLevel').addEventListener('click', () => startLevel(levelIndex + 1))
+  $('retryLevel').addEventListener('click', () => startLevel(levelIndex))
+  $('winMap').addEventListener('click', showMap)
+  $('share').addEventListener('click', async () => {
+    const text = mode === 'daily' ? `Günün oyunu · ${bakuDateLabel()}: ${score} xal. OyunaGəl-in 404 səhifəsində məni keç!` : `OyunaGəl-in 404 səhifəsində ${score} xal topladım. Səndə nə qədər alınacaq?`
+    const url = 'https://www.oyunagel.az'
+    try { await navigator.share({ title: 'Topları partlat', text, url }); return } catch {}
+    try { await navigator.clipboard.writeText(text + ' ' + url); $('share').textContent = 'Kopyalandı' } catch { $('share').textContent = 'Paylaşmaq alınmadı' }
+    setTimeout(() => ($('share').textContent = 'Paylaş'), 1800)
+  })
+
+  const CONFETTI = ['#e8a33d', '#7b6cff', '#22c55e', '#fb923c', '#c6e83a', '#ffffff']
+  function burst(x, y) {
+    if (reduced.matches) return
+    for (let i = 0; i < 110; i++) {
+      const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.6, s = (0.5 + Math.random()) * H
+      confetti.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 12, size: 6 + Math.random() * 6, color: CONFETTI[i % 6], life: 0 })
+    }
+  }
+
+  // ================================================================ simulation
+  function step(dt) {
+    time += dt
+    if (pushAnim > 0) { pushAnim = Math.max(0, pushAnim - dt); shiftY = -rowH * (pushAnim / 0.25) }
+    if (fever > 0) fever = Math.max(0, fever - dt)
+    kickT = Math.max(0, kickT - dt)
+    goalFlash = Math.max(0, goalFlash - dt)
+    if (shot) {
+      const n = Math.ceil((Math.hypot(shot.vx, shot.vy) * dt) / (d / 4))
+      for (let i = 0; i < n && shot; i++) {
+        shot.x += (shot.vx * dt) / n; shot.y += (shot.vy * dt) / n
+        if (shot.x < bx + d / 2) { shot.x = bx + d / 2; shot.vx = Math.abs(shot.vx); shot.bounces++; blip(260, 0.04, 'sine', 0.06) }
+        if (shot.x > bx + COLS * d - d / 2) { shot.x = bx + COLS * d - d / 2; shot.vx = -Math.abs(shot.vx); shot.bounces++; blip(260, 0.04, 'sine', 0.06) }
+        if (shot.y <= top + d / 2 || hitsBall(shot.x, shot.y)) { const s = shot; shot = null; land(s) }
+      }
+    }
+    for (const [k, w] of wobble) {
+      w.vx += (-260 * w.ox - 16 * w.vx) * dt; w.vy += (-260 * w.oy - 16 * w.vy) * dt
+      w.ox += w.vx * dt; w.oy += w.vy * dt
+      if (Math.abs(w.ox) + Math.abs(w.oy) + Math.abs(w.vx) * 0.01 < 0.05) wobble.delete(k)
+    }
+    popping = popping.filter((p) => {
+      p.t += dt
+      if (p.t >= 0 && !p.sounded) {
+        p.sounded = true
+        blip(420 * Math.pow(1.06, Math.min(p.i, 14)), 0.09, 'triangle', 0.1)
+        if (!reduced.matches) for (let i = 0; i < 7; i++) { const a = Math.random() * Math.PI * 2, s = d * (2 + Math.random() * 4); particles.push({ x: p.x, y: p.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, t: 0, color: TINT[p.type] || '#fff' }) }
+      }
+      return p.t < 0.2
+    })
+    // Dropped balls fall into the goal net, bounce once, settle and fade.
+    const floor = H - d * 0.45
+    falling = falling.filter((f) => {
+      f.vy += d * 30 * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.rot += f.vx * dt * 0.05
+      if (f.x < bx + d * 0.4) { f.x = bx + d * 0.4; f.vx = Math.abs(f.vx) * 0.5 }
+      if (f.x > bx + COLS * d - d * 0.4) { f.x = bx + COLS * d - d * 0.4; f.vx = -Math.abs(f.vx) * 0.5 }
+      if (f.y > floor) {
+        f.y = floor; f.vy = -Math.abs(f.vy) * 0.32; f.vx *= 0.6
+        if (!f.landed) { f.landed = true; goalFlash = 0.35; texts.push({ text: '+20', x: f.x, y: f.y - d * 0.6, t: 0, small: true }); blip(180, 0.06, 'sine', 0.08) }
+      }
+      if (f.landed) f.life += dt
+      return f.life < 0.9
+    })
+    particles = particles.filter((p) => { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= Math.exp(-4 * dt); p.vy *= Math.exp(-4 * dt); return p.t < 0.45 })
+    texts = texts.filter((t) => (t.t += dt) < (t.long ? 1.7 : 1))
+    confetti = confetti.filter((c) => { c.life += dt; c.vy += 1.4 * H * dt; c.vx *= Math.exp(-1.2 * dt); c.x += c.vx * dt; c.y += c.vy * dt; c.rot += c.vr * dt; return c.y < H + 40 && c.life < 4 })
+    shake = Math.max(0, shake - dt)
+  }
+
+  // ================================================================ drawing
+  function gloss(r, hi, lo) {
+    const g = ctx.createRadialGradient(-r * 0.35, -r * 0.35, r * 0.1, 0, 0, r)
+    g.addColorStop(0, hi); g.addColorStop(1, lo)
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r * 0.94, 0, Math.PI * 2); ctx.fill()
+  }
+  function shine(r) { ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.beginPath(); ctx.ellipse(-r * 0.32, -r * 0.42, r * 0.28, r * 0.15, -0.5, 0, Math.PI * 2); ctx.fill() }
+  function label(r, text, color = '#fff', scale = 0.55) {
+    ctx.fillStyle = color; ctx.font = `700 ${r * scale}px 'Space Grotesk', system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, 0, r * 0.06)
+  }
+  function drawBall(type, x, y, size, opts = {}) {
+    const r = size / 2
+    ctx.save(); ctx.globalAlpha = opts.alpha ?? 1; ctx.translate(x, y); if (opts.rot) ctx.rotate(opts.rot)
+    if (imgs[type]) { if (imgs[type].complete) ctx.drawImage(imgs[type], -r, -r, size, size) }
+    else if (type === 'amber' || type === 'violet') {
+      // Brand balls: glossy, with a mark so they differ by shape as well as colour.
+      type === 'amber' ? gloss(r, '#ffd88f', '#c9801a') : gloss(r, '#b7adff', '#4d3ee0')
+      ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.strokeStyle = 'rgba(255,255,255,0.85)'
+      if (type === 'amber') { ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5, rr = i % 2 ? r * 0.18 : r * 0.42; ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) } ctx.closePath(); ctx.fill() }
+      else { ctx.lineWidth = r * 0.16; ctx.beginPath(); ctx.arc(0, 0, r * 0.4, 0, Math.PI * 2); ctx.stroke() }
+      shine(r)
+    } else if (type === 'gold') {
+      // The golden ball glows.
+      ctx.shadowColor = 'rgba(255,215,0,0.9)'; ctx.shadowBlur = r * (0.6 + 0.3 * Math.sin(time * 4))
+      gloss(r, '#fff3a6', '#d4a000'); ctx.shadowBlur = 0
+      label(r, '★', '#8a5b00', 0.9); shine(r)
+    } else if (type === 'fit' || type === 'pk' || type === 'pc' || type === 'ps' || type === 'kubok' || type === 'card') {
+      const kind = PU_CELL[type] || type
+      const bubble = !!PU_CELL[type]
+      if (kind === 'fit') { gloss(r, '#ff8a8d', '#d92f3a'); label(r, 'FİT', '#fff', 0.6) }
+      if (kind === 'kubok') { gloss(r, '#ffe9a8', '#e0a52a'); label(r, '🏆', '#000', 0.95) }
+      if (kind === 'card') { gloss(r, '#ffffff', '#d9d6ee'); ctx.fillStyle = '#e3202c'; ctx.save(); ctx.rotate(-0.25); ctx.fillRect(-r * 0.28, -r * 0.4, r * 0.56, r * 0.8); ctx.restore() }
+      if (kind === 'saat') { gloss(r, '#c9f1ff', '#3aa7d8'); label(r, '⏱', '#000', 0.95) }
+      if (bubble) {
+        // A soap-bubble rim: it is something to free, not a colour to match.
+        ctx.strokeStyle = `rgba(255,255,255,${0.6 + 0.3 * Math.sin(time * 5)})`; ctx.lineWidth = Math.max(2, r * 0.12)
+        ctx.beginPath(); ctx.arc(0, 0, r * 0.97, 0, Math.PI * 2); ctx.stroke()
+      }
+      shine(r)
+    }
+    ctx.restore()
+  }
+  function drawFace(x, y, size, lookX, lookY, blink, scared) {
+    const r = size / 2, ew = r * (scared ? 0.25 : 0.2), eh = r * (scared ? 0.3 : 0.24), ex = r * 0.3, ey = -r * 0.05
+    const a = Math.atan2(lookY - y, lookX - x)
+    for (const side of [-1, 1]) {
+      const cx = x + side * ex, cy = y + ey
+      ctx.fillStyle = '#fff'; ctx.strokeStyle = 'rgba(30,15,5,0.85)'; ctx.lineWidth = Math.max(1, r * 0.06)
+      ctx.beginPath(); ctx.ellipse(cx, cy, ew, blink ? eh * 0.12 : eh, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke()
+      if (!blink) { const pr = ew * (scared ? 0.4 : 0.52); ctx.fillStyle = '#1b1367'; ctx.beginPath(); ctx.arc(cx + Math.cos(a) * (ew - pr) * 0.8, cy + Math.sin(a) * (eh - pr) * 0.8, pr, 0, Math.PI * 2); ctx.fill() }
+    }
+    if (scared) { ctx.fillStyle = 'rgba(30,15,5,0.9)'; ctx.beginPath(); ctx.ellipse(x, y + r * 0.42, r * 0.11, r * 0.14, 0, 0, Math.PI * 2); ctx.fill() }
+  }
+  function drawBoot(angle) {
+    // A boot behind the ball, pointing along the aim; it swings through on each shot.
+    const k = kickT > 0 ? Math.sin((1 - kickT / 0.18) * Math.PI) : 0
+    ctx.save()
+    ctx.translate(launcher.x, launcher.y); ctx.rotate(angle)
+    ctx.translate(-d * 1.05 + k * d * 0.45, d * 0.1)
+    ctx.rotate(-0.25 + k * 0.5)
+    const s = d / 40
+    ctx.scale(s, s)
+    ctx.fillStyle = '#e8a33d'; ctx.strokeStyle = '#5c3a0e'; ctx.lineWidth = 2
+    ctx.beginPath()
+    ctx.moveTo(-18, -16); ctx.lineTo(-6, -16); ctx.lineTo(-4, -2); ctx.quadraticCurveTo(14, -2, 18, 6); ctx.quadraticCurveTo(18, 12, 10, 12); ctx.lineTo(-18, 12); ctx.closePath()
+    ctx.fill(); ctx.stroke()
+    ctx.fillStyle = '#5c3a0e'
+    for (const x of [-12, -2, 8]) ctx.fillRect(x, 12, 4, 4)
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(-16, -8, 9, 3)
+    ctx.restore()
+  }
+  function drawNet() {
+    const L = bx, R = bx + COLS * d, T = netTop
+    ctx.save()
+    ctx.strokeStyle = `rgba(255,255,255,${0.12 + goalFlash * 0.5})`; ctx.lineWidth = 1
+    const step = Math.max(10, d * 0.4)
+    for (let x = L; x <= R; x += step) { ctx.beginPath(); ctx.moveTo(x, T); ctx.lineTo(x + (H - T) * 0.25, H); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x, T); ctx.lineTo(x - (H - T) * 0.25, H); ctx.stroke() }
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = Math.max(3, d * 0.1)
+    ctx.beginPath(); ctx.moveTo(L, H); ctx.lineTo(L, T); ctx.lineTo(R, T); ctx.lineTo(R, H); ctx.stroke()
+    ctx.restore()
+  }
+  function draw() {
+    const sky = ctx.createLinearGradient(0, 0, 0, H)
+    sky.addColorStop(0, '#1b1367'); sky.addColorStop(1, '#3525cd')
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H)
+    for (const [x, c] of [[W * 0.1, 'rgba(123,108,255,0.28)'], [W * 0.9, 'rgba(232,163,61,0.18)']]) {
+      const g = ctx.createRadialGradient(x, -H * 0.1, 0, x, -H * 0.1, H)
+      g.addColorStop(0, c); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H)
+    }
+    ctx.save()
+    if (shake > 0) ctx.translate((Math.random() - 0.5) * 8 * shake / 0.3, 0)
+
+    // Board panel, rails, and the crowd meter along its top edge.
+    ctx.fillStyle = 'rgba(255,255,255,0.05)'; ctx.fillRect(bx, top, COLS * d, dangerY - top)
+    const glow = fever > 0 ? 0.5 + 0.4 * Math.sin(time * 10) : 0
+    ctx.fillStyle = fever > 0 ? `rgba(255,210,122,${0.5 + glow * 0.5})` : 'rgba(255,255,255,0.22)'
+    ctx.fillRect(bx - 3, top, 3, dangerY - top); ctx.fillRect(bx + COLS * d, top, 3, dangerY - top)
+    ctx.fillStyle = 'rgba(255,255,255,0.15)'; ctx.fillRect(bx, top - 9, COLS * d, 6)
+    ctx.fillStyle = fever > 0 ? '#ffd27a' : '#e8a33d'
+    ctx.fillRect(bx, top - 9, COLS * d * (fever > 0 ? fever / 10 : meter / 100), 6)
+    ctx.font = `600 ${Math.max(10, d * 0.26)}px Inter, system-ui, sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom'
+    ctx.fillStyle = 'rgba(255,255,255,0.6)'
+    ctx.fillText(fever > 0 ? 'Tribuna coşur! ×2' : 'Tribuna', bx, top - 12)
+
+    // The missing page: a big 404 painted under the endless board, uncovered as the balls go.
+    if (mode === 'endless' && wave === 1) {
+      ctx.font = `700 ${Math.min(OPENING_ROWS * rowH * 0.62, COLS * d * 0.36)}px 'Space Grotesk', system-ui, sans-serif`
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = 'rgba(232,163,61,0.32)'
+      ctx.fillText('404', bx + (COLS * d) / 2, top + (OPENING_ROWS * rowH) / 2 + d * 0.2)
+    }
+    const near = lowestBottom() > dangerY - rowH * 2
+    ctx.strokeStyle = near ? `rgba(255,90,95,${0.6 + 0.3 * Math.sin(time * 7)})` : 'rgba(255,255,255,0.25)'
+    ctx.setLineDash([6, 6]); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(bx, dangerY); ctx.lineTo(bx + COLS * d, dangerY); ctx.stroke(); ctx.setLineDash([])
+
+    drawNet()
+
+    // Aim, ghost ball and the board.
+    let ghost = null
+    if (state === 'playing' && !shot) {
+      const pts = trace(launcher.x, launcher.y, Math.cos(aim), Math.sin(aim), H * 1.4)
+      const end = pts[pts.length - 1]
+      const [gr, gc] = snap(end.x, end.y)
+      ghost = { x: cellX(gr, gc), y: cellY(gr) }
+      ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 3; ctx.setLineDash([2, 10]); ctx.lineCap = 'round'
+      ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y); for (const p of pts.slice(1)) ctx.lineTo(p.x, p.y); ctx.stroke(); ctx.setLineDash([])
+    }
+    const look = ghost ?? { x: launcher.x, y: launcher.y }
+    const faces = d >= 22
+    const low = lowestRow()
+    for (let r = 0; r < rows.length; r++) for (let c = 0; c < rows[r].length; c++) {
+      const t = rows[r][c]
+      if (!t) continue
+      const w = wobble.get(r + ',' + c)
+      const x = cellX(r, c) + (w ? w.ox : 0), y = cellY(r) + (w ? w.oy : 0)
+      drawBall(t, x, y, d * 0.98)
+      if (faces && MATCHABLE.includes(t)) {
+        const seed = (r * 31 + c * 17) % 50
+        const blink = (time * 1.3 + seed * 0.37) % 4.2 < 0.12
+        drawFace(x, y, d * 0.98, look.x, look.y, blink, near && r >= low - 1)
+      }
+    }
+    if (ghost && current) drawBall(current, ghost.x, ghost.y, d * 0.98, { alpha: 0.35 })
+    for (const p of popping) { if (p.t < 0) drawBall(p.type, p.x, p.y, d * 0.98); else drawBall(p.type, p.x, p.y, d * (1 + p.t * 2), { alpha: 1 - p.t / 0.2 }) }
+    for (const f of falling) drawBall(f.type, f.x, f.y, d * 0.98, { rot: f.rot, alpha: f.landed ? Math.max(0, 1 - f.life / 0.9) : 1 })
+    for (const p of particles) { ctx.globalAlpha = 1 - p.t / 0.45; ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, d * 0.09, 0, Math.PI * 2); ctx.fill() }
+    ctx.globalAlpha = 1
+
+    // Launcher: boot, current ball, next ball (tap to swap), power-up tray, and shots or misses left.
+    if (state !== 'menu') {
+      drawBoot(aim)
+      ctx.fillStyle = 'rgba(255,255,255,0.1)'; ctx.beginPath(); ctx.arc(launcher.x, launcher.y, d * 0.9, 0, Math.PI * 2); ctx.fill()
+      if (!shot && current) drawBall(current, launcher.x, launcher.y, d * 0.98)
+      const n = nextPos()
+      ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.beginPath(); ctx.arc(n.x, n.y, d * 0.6, 0, Math.PI * 2); ctx.fill()
+      if (next) drawBall(next, n.x, n.y, d * 0.72)
+      ctx.fillStyle = 'rgba(255,255,255,0.65)'; ctx.font = `600 ${Math.max(10, d * 0.26)}px Inter, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+      ctx.fillText('Növbəti', n.x, n.y + d * 0.88)
+      for (let i = 0; i < 3; i++) {
+        const t = trayPos(i)
+        ctx.strokeStyle = 'rgba(255,255,255,0.3)'; ctx.setLineDash([3, 4]); ctx.lineWidth = 1.5
+        ctx.beginPath(); ctx.arc(t.x, t.y, d * 0.42, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([])
+        if (tray[i]) drawBall(tray[i], t.x, t.y, d * 0.78)
+      }
+      if (hoverCtl) {
+        // A soft ring like the site's spotlight, brightest on the side the pointer is on.
+        const g = ctx.createRadialGradient(hoverCtl.x, hoverCtl.y, hoverCtl.r * 0.7, hoverCtl.x, hoverCtl.y, hoverCtl.r * 1.25)
+        g.addColorStop(0, 'rgba(232,163,61,0)'); g.addColorStop(0.6, 'rgba(232,163,61,0.55)'); g.addColorStop(1, 'rgba(123,108,255,0)')
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(hoverCtl.x, hoverCtl.y, hoverCtl.r * 1.25, 0, Math.PI * 2); ctx.fill()
+      }
+      // Shots left (levels) or shots before the next row (endless, daily), above the tray.
+      const info = trayPos(1)
+      ctx.fillStyle = 'rgba(255,255,255,0.7)'
+      if (mode === 'level') ctx.fillText(`Atış qaldı: ${shotsLeft}`, info.x, info.y - d * 0.78)
+      else {
+        const left = missLimit() - misses
+        for (let i = 0; i < missLimit(); i++) {
+          ctx.fillStyle = i < left ? (left <= 1 ? '#ff5a5f' : '#e8a33d') : 'rgba(255,255,255,0.18)'
+          ctx.beginPath(); ctx.arc(info.x - (missLimit() - 1) * d * 0.16 + i * d * 0.32, info.y - d * 0.78, d * 0.09, 0, Math.PI * 2); ctx.fill()
+        }
+      }
+    }
+    if (shot) drawBall(shot.type, shot.x, shot.y, d * 0.98)
+    ctx.restore()
+
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+    // Centre messages that happen together stack instead of printing over each other.
+    let stack = 0
+    const base = Math.min(dangerY - d * 2.2, Math.max(H * 0.36, lowestBottom() + d * 1.2))
+    for (const t of texts) {
+      const life = t.long ? 1.7 : 1, k = t.t / life
+      const y0 = t.center && !t.goal ? base + stack++ * Math.min(46, W * 0.09) : t.y
+      ctx.globalAlpha = 1 - k * k
+      ctx.font = `700 ${t.goal ? Math.min(56, W * 0.12) : t.big ? Math.min(t.center ? 38 : 22, W * 0.075) : t.small ? 14 : 18}px 'Space Grotesk', system-ui, sans-serif`
+      ctx.fillStyle = t.goal ? '#ffffff' : t.gold ? '#ffd27a' : t.big ? '#ffd27a' : '#ffffff'
+      if (t.goal) { ctx.strokeStyle = '#3525cd'; ctx.lineWidth = 6; ctx.strokeText(t.text, t.x, y0 - k * 20) }
+      ctx.fillText(t.text, t.x, y0 - k * (t.center ? 16 : 40))
+    }
+    ctx.globalAlpha = 1
+    for (const c of confetti) { ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.rot); ctx.fillStyle = c.color; ctx.fillRect(-c.size / 2, -c.size / 4, c.size, c.size / 2); ctx.restore() }
+  }
+
+  let last = 0, running = true
+  function frame(now) {
+    const dt = Math.min(0.033, (now - (last || now)) / 1000); last = now
+    step(dt); draw()
+    if (running) requestAnimationFrame(frame)
+  }
+  document.addEventListener('visibilitychange', () => { running = !document.hidden; if (running) { last = 0; requestAnimationFrame(frame) } })
+
+  // ================================================================ pointer effects (as on the website, no magnet)
+  // Spotlight (--mx/--my), tilt toward the pointer, fill from the entry point (--fx/--fy) and a ripple on press.
+  const fine = matchMedia('(hover: hover) and (pointer: fine)')
+  let tilted = null, pressed = null
+  const untilt = () => { if (!tilted) return; tilted.style.rotate = ''; delete tilted.dataset.tilting; tilted = null }
+  const setOrigin = (el, e) => { const r = el.getBoundingClientRect(); el.style.setProperty('--fx', `${e.clientX - r.left}px`); el.style.setProperty('--fy', `${e.clientY - r.top}px`) }
+  document.addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse' || !fine.matches || !e.target.closest) return
+    const spot = e.target.closest('[data-spotlight]')
+    if (spot) { const r = spot.getBoundingClientRect(); spot.style.setProperty('--mx', `${e.clientX - r.left}px`); spot.style.setProperty('--my', `${e.clientY - r.top}px`) }
+    const tilt = reduced.matches ? null : e.target.closest('[data-tilt]')
+    if (tilt !== tilted) untilt()
+    if (tilt) {
+      const r = tilt.getBoundingClientRect(), nx = (e.clientX - r.left) / r.width - 0.5, ny = (e.clientY - r.top) / r.height - 0.5
+      // One axis-angle rotation, so it composes with any transform the element already has.
+      tilt.style.rotate = `${(-ny).toFixed(3)} ${nx.toFixed(3)} 0 ${(Math.hypot(nx, ny) * 2 * Number(tilt.dataset.tilt || 7)).toFixed(2)}deg`
+      tilt.style.setProperty('--gx', `${((nx + 0.5) * 100).toFixed(1)}%`); tilt.style.setProperty('--gy', `${((ny + 0.5) * 100).toFixed(1)}%`)
+      tilt.dataset.tilting = ''; tilted = tilt
+    }
+  }, { passive: true })
+  document.addEventListener('pointerover', (e) => {
+    const press = e.target.closest?.('.fx-press') ?? null
+    if (press === pressed) return
+    if (pressed) setOrigin(pressed, e)
+    if (press) setOrigin(press, e)
+    pressed = press
+  }, { passive: true })
+  document.documentElement.addEventListener('pointerleave', untilt)
+  document.addEventListener('pointerdown', (e) => {
+    const press = e.target.closest?.('.fx-press')
+    if (!press || reduced.matches || press.disabled) return
+    const r = press.getBoundingClientRect(), size = Math.max(r.width, r.height) * 2.2
+    const ripple = document.createElement('span')
+    ripple.className = 'fx-ripple'; ripple.setAttribute('aria-hidden', 'true')
+    ripple.style.cssText = `width:${size}px;height:${size}px;left:${e.clientX - r.left - size / 2}px;top:${e.clientY - r.top - size / 2}px`
+    press.append(ripple)
+    ripple.addEventListener('animationend', () => ripple.remove(), { once: true })
+  }, { passive: true })
+  // Letters that roll on hover; screen readers get the plain text once.
+  function rollText(el, text) {
+    const letters = [...text].map((ch, i) => (ch === ' ' ? '<span class="fx-roll-space"></span>' : `<span class="fx-roll-letter" style="--i:${i}"><span>${ch}</span><span>${ch}</span></span>`)).join('')
+    el.innerHTML = `<span class="fx-roll"><span class="visually-hidden">${text}</span><span aria-hidden="true">${letters}</span></span>`
+  }
+  rollText($('again'), 'Yenə oyna')
+  rollText($('nextLevel'), 'Növbəti →')
+
+  // The canvas controls (next ball, tray) light up under the mouse too.
+  let hoverCtl = null
+  canvas.addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse') return
+    const p = local(e), n = nextPos()
+    hoverCtl = null
+    if (state === 'playing') {
+      if (Math.hypot(p.x - n.x, p.y - n.y) < d * 0.8) hoverCtl = { ...n, r: d * 0.62 }
+      for (let i = 0; i < 3; i++) { const t = trayPos(i); if (tray[i] && Math.hypot(p.x - t.x, p.y - t.y) < d * 0.5) hoverCtl = { ...t, r: d * 0.46 } }
+    }
+    canvas.style.cursor = hoverCtl ? 'pointer' : 'crosshair'
+  })
+  canvas.addEventListener('pointerleave', () => { hoverCtl = null })
+
+  layout()
+  // A board behind the menu, so the first frame already looks like the game.
+  rand = Math.random
+  for (let r = 0; r < OPENING_ROWS; r++) rows.push(clusterRow(r, waveTypes()))
+  showMenu()
+  requestAnimationFrame(frame)
+})()
+</script>
+</body>
+</html>

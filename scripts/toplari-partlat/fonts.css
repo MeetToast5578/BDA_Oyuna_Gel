@@ -1,0 +1,8 @@
+@font-face{font-family:"Inter";font-weight:500;font-display:swap;src:url(a/inter-500.woff2) format("woff2");unicode-range:U+20-7E,U+B7,U+C7,U+D6-D7,U+DC,U+E7,U+F6,U+FC,U+131,U+2026}
+@font-face{font-family:"Inter";font-weight:600;font-display:swap;src:url(a/inter-600.woff2) format("woff2");unicode-range:U+20-7E,U+B7,U+C7,U+D6-D7,U+DC,U+E7,U+F6,U+FC,U+131,U+2026}
+@font-face{font-family:"Inter";font-weight:500;font-display:swap;src:url(a/inter-ext-500.woff2) format("woff2");unicode-range:U+11E-11F,U+130,U+15E-15F,U+18F,U+259}
+@font-face{font-family:"Inter";font-weight:600;font-display:swap;src:url(a/inter-ext-600.woff2) format("woff2");unicode-range:U+11E-11F,U+130,U+15E-15F,U+18F,U+259}
+@font-face{font-family:"Space Grotesk";font-weight:600;font-display:swap;src:url(a/sg-600.woff2) format("woff2");unicode-range:U+20-7E,U+B7,U+C7,U+D6-D7,U+DC,U+E7,U+F6,U+FC,U+131,U+2026}
+@font-face{font-family:"Space Grotesk";font-weight:700;font-display:swap;src:url(a/sg-700.woff2) format("woff2");unicode-range:U+20-7E,U+B7,U+C7,U+D6-D7,U+DC,U+E7,U+F6,U+FC,U+131,U+2026}
+@font-face{font-family:"Space Grotesk";font-weight:600;font-display:swap;src:url(a/sg-ext-600.woff2) format("woff2");unicode-range:U+11E-11F,U+130,U+15E-15F,U+18F,U+259}
+@font-face{font-family:"Space Grotesk";font-weight:700;font-display:swap;src:url(a/sg-ext-700.woff2) format("woff2");unicode-range:U+11E-11F,U+130,U+15E-15F,U+18F,U+259}
