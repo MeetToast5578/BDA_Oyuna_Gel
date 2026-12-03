@@ -57,10 +57,10 @@ export async function PATCH(
     if (!result.ok && result.code === 'GAME_STARTED') return gameStarted()
     if (!result.ok) return apiError(result.code, result.message, result.code === 'GAME_NOT_FOUND' ? 404 : result.code === 'SIDE_FULL' || result.code === 'NOT_A_MEMBER' ? 409 : 400)
 
-    // A new time or place is news to everyone who planned around the old one.
+    // A new time, place, sport or level is news to everyone who planned around the old one (a new title is not).
     const { game } = result
     scheduleAdminAlert(getPayloadClient, { type: 'game_updated', actorId: auth.userId, game })
-    if (game.startsAt !== existing.startsAt || game.venue.id !== existing.venue.id) {
+    if (game.startsAt !== existing.startsAt || game.venue.id !== existing.venue.id || game.sport !== existing.sport || game.level !== existing.level) {
       afterResponse(async () => {
         const payload = await getPayloadClient()
         await notify(payload, await participantIds(payload, auth.gameId, auth.userId), noticeFor('changed', game), gameChangedEmail(game))

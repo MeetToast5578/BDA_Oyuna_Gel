@@ -89,7 +89,7 @@ describe.skipIf(!process.env.DATABASE_URL)('notify (Postgres)', () => {
     await notify(payload, [ids.on, ids.off], noticeFor('changed', { id: gameId, title: `Notify Game ${suffix}` }))
     for (const user of [ids.on, ids.off]) {
       expect(await listNotifications(payload, user)).toEqual([
-        expect.objectContaining({ kind: 'changed', text: 'Oyunun vaxtı və ya yeri dəyişdi', gameId: String(gameId), read: false }),
+        expect.objectContaining({ kind: 'changed', text: 'Oyunun təfərrüatları dəyişdi', gameId: String(gameId), read: false }),
       ])
     }
     expect(await listNotifications(payload, ids.host)).toEqual([])

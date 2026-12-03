@@ -51,11 +51,11 @@ export function joinedEmail(game: EmailGame, ics: string | null): Email {
   return ics ? { ...email, attachments: [{ filename: `oyun-${game.id}.ics`, content: ics, contentType: 'text/calendar; charset=utf-8' }] } : email
 }
 
-/** To everyone in the game when the host moves it to another time or venue. */
+/** To everyone in the game when the host changes its time, venue, sport or level. */
 export function gameChangedEmail(game: EmailGame): Email {
   return build(
     `Oyun dəyişdi: ${game.title}`,
-    [`Host "${game.title}" oyununun vaxtını və ya yerini dəyişdi.`, `Yeni vaxt: ${when(game)}`, `Yeni yer: ${where(game)}`],
+    [`Host "${game.title}" oyununun təfərrüatlarını dəyişdi.`, `Vaxt: ${when(game)}`, `Yer: ${where(game)}`],
     { href: `${SITE_URL}/games/${game.id}`, label: 'Oyuna bax' },
   )
 }

@@ -34,7 +34,7 @@ describe('game emails', () => {
 
   it('tells players about a new time or place, and about a cancellation', () => {
     expect(gameChangedEmail(GAME).subject).toBe('Oyun dəyişdi: Axşam futbolu')
-    expect(gameChangedEmail(GAME).text).toContain('Yeni vaxt: Şən, 18 Okt, 19:00')
+    expect(gameChangedEmail(GAME).text).toContain('Vaxt: Şən, 18 Okt, 19:00')
     const cancelled = gameCancelledEmail(GAME)
     expect(cancelled.subject).toBe('Oyun ləğv edildi: Axşam futbolu')
     expect(cancelled.text).toContain('(Şən, 18 Okt, 19:00, Aku Arena)')
