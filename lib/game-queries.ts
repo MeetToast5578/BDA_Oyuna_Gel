@@ -7,6 +7,7 @@ import { GAMES_CACHE_TAG, invalidateGamesCache } from '@/lib/cache-tags'
 import {
   DEFAULT_CITY,
   FEATURED_WINDOW_HOURS,
+  MAX_UPCOMING_HOSTED,
   SPORT_META,
   SPORTS,
   countOpenGamesBySport,
@@ -611,6 +612,16 @@ export async function createGame(host: { id: number; phoneNumber?: string | null
   if (!contactPhone) return { ok: false, code: 'PHONE_REQUIRED', message: 'Host telefon nömrəsi tələb olunur.' }
   const clubs = await clubsError(payload, input)
   if (clubs) return clubs
+
+  // Past games and cancelled ones don't count. Two creates at the same instant may both slip in; one over is harmless.
+  const upcoming = await payload.count({
+    collection: 'games',
+    where: { and: [{ host: { equals: host.id } }, { status: { equals: 'scheduled' } }, { scheduledAt: { greater_than: new Date().toISOString() } }] },
+    overrideAccess: true,
+  })
+  if (upcoming.totalDocs >= MAX_UPCOMING_HOSTED) {
+    return { ok: false, code: 'TOO_MANY_GAMES', message: `Eyni anda ən çox ${MAX_UPCOMING_HOSTED} qarşıdan gələn oyununuz ola bilər. Əvvəlcə birini silin.` }
+  }
 
   // One transaction: the game and its first player, the host, are created together or not at all.
   const transactionID = (await payload.db.beginTransaction()) ?? undefined

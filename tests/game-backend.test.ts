@@ -717,6 +717,10 @@ describe('parseCreateGameBody', () => {
     expect(parse({ venueId: undefined })).toMatchObject({ ok: false, code: 'INVALID_VENUE' })
     expect(parse({ scheduledTime: '7pm' })).toMatchObject({ ok: false, code: 'INVALID_DATE' })
     expect(parse({ scheduledDate: '2026-09-13', scheduledTime: '13:00' })).toMatchObject({ ok: false, code: 'DATE_IN_PAST' })
+    // About a year ahead is the limit; a game dated years away only clutters the lists.
+    expect(parse({ scheduledDate: '2027-09-12' })).toMatchObject({ ok: true })
+    expect(parse({ scheduledDate: '2027-09-15' })).toMatchObject({ ok: false, code: 'DATE_TOO_FAR' })
+    expect(parse({ scheduledDate: '2999-01-01' })).toMatchObject({ ok: false, code: 'DATE_TOO_FAR' })
     expect(parse({ maxCount: 0 })).toMatchObject({ ok: false, code: 'INVALID_MAX_COUNT' })
     expect(parse({ currentCount: 10 })).toMatchObject({ ok: false, code: 'INVALID_CURRENT_COUNT' })
     expect(parse({ currentCount: -1 })).toMatchObject({ ok: false, code: 'INVALID_CURRENT_COUNT' })
