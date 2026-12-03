@@ -1,6 +1,6 @@
 import { sql } from '@payloadcms/db-postgres'
 
-import { replayElo, type EloGame } from '@/lib/elo'
+import { replayElo, type EloChange, type EloGame } from '@/lib/elo'
 import type { Db } from '@/lib/join-game'
 import { AUTO_CONFIRM_HOURS, compareStandings, outcomeFor, summarize, type Outcome, type PlayedGame, type Side } from '@/lib/team-logic'
 
@@ -120,12 +120,17 @@ async function eloGames(db: Db): Promise<EloGame[]> {
   return [...games.values()]
 }
 
+/** Every player's rating changes, oldest first, from one replay of all counted games: `[userId, changes][]`. */
+export async function allEloChanges(db: Db): Promise<[number, EloChange[]][]> {
+  return [...replayElo(await eloGames(db)).changes]
+}
+
 /**
- * A player's Elo per sport (current, peak, games, the rating after each game for the chart) and the
- * change each game brought, by game id, for the history list.
+ * One player's Elo per sport (current, peak, games, the rating after each game for the chart) and the
+ * change each game brought, by game id, for the history list; from `allEloChanges`.
  */
-export async function playerElo(db: Db, userId: number) {
-  const changes = replayElo(await eloGames(db)).changes.get(userId) ?? []
+export function eloOf(all: [number, EloChange[]][], userId: number) {
+  const changes = new Map(all).get(userId) ?? []
   const round = (value: number) => Math.round(value)
   const bySport = [...new Set(changes.map((change) => change.sport))].map((sport) => {
     const mine = changes.filter((change) => change.sport === sport)

@@ -1,4 +1,3 @@
-import type { PostgresAdapter } from '@payloadcms/db-postgres'
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
 
@@ -14,7 +13,7 @@ import { withQuery } from '@/lib/api-client'
 import { getPayloadClient } from '@/lib/game-queries'
 import { sportFromSearchParams } from '@/lib/page-data'
 import { startOfBakuMonth } from '@/lib/game-backend'
-import { playerStandings } from '@/lib/records'
+import { cachedPlayerStandings } from '@/lib/records-cached'
 import { getCurrentUser } from '@/lib/session'
 import { byStanding, listTeams, userClubs } from '@/lib/teams'
 
@@ -44,7 +43,7 @@ async function Board({ searchParams }: { searchParams: SearchParams }) {
       )
     : await Promise.all(
         SPORT_ORDER.map(async (value) =>
-          (await playerStandings((payload.db as unknown as PostgresAdapter).drizzle, value, since)).map((player) => ({
+          (await cachedPlayerStandings(value, since?.toISOString() ?? null)).map((player) => ({
             ...player,
             href: `/users/${player.id}`,
           })),

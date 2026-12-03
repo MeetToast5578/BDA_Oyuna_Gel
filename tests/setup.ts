@@ -1,5 +1,14 @@
 import 'dotenv/config'
-import { afterAll, beforeEach } from 'vitest'
+import { afterAll, beforeEach, vi } from 'vitest'
+
+// Outside a Next.js request there is no cache to hint at: `cacheLife` would throw, so the hints do nothing and the
+// cached reads run plain (the cache itself is Next's, and not what these tests are about).
+vi.mock('next/cache', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('next/cache')>()),
+  cacheLife: () => {},
+  cacheTag: () => {},
+  revalidateTag: () => {},
+}))
 
 // Tests create games, clubs and joins far faster than a person would. Each test starts with fresh
 // rate-limit budgets (files run one at a time, see vitest.config.ts, so nothing else is counting).

@@ -2,7 +2,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { sql, type PostgresAdapter } from '@payloadcms/db-postgres'
 import type { Payload } from 'payload'
 
-import { playerStandings } from '@/lib/records'
+import { allEloChanges, eloOf, playerStandings } from '@/lib/records'
+import { cachedPlayerElo, cachedPlayerStandings } from '@/lib/records-cached'
 
 const DAY_MS = 24 * 3600_000
 
@@ -78,5 +79,15 @@ describe.skipIf(!process.env.DATABASE_URL)('player leaderboard (Postgres)', () =
       ['Board B', 2, 1],
     ])
     expect(await playerStandings(db(), 'tennis')).not.toContainEqual(expect.objectContaining({ id: String(users.a) }))
+  })
+
+  it('the cached standings and ratings, which the pages read, give exactly the plain answers', async () => {
+    const since = new Date(Date.now() - 10 * DAY_MS)
+    expect(await cachedPlayerStandings('football', since.toISOString())).toEqual(await playerStandings(db(), 'football', since))
+    expect(await cachedPlayerStandings('football', null)).toEqual(await playerStandings(db(), 'football', null))
+    // Board A won two counted games: its rating moved from the start of 1000, the same either way.
+    const all = await allEloChanges(db())
+    for (const userId of Object.values(users)) expect(await cachedPlayerElo(userId)).toEqual(eloOf(all, userId))
+    expect((await cachedPlayerElo(users.a)).bySport[0]?.rating).toBeGreaterThan(1000)
   })
 })
