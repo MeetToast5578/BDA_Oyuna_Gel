@@ -28,6 +28,21 @@ describe.skipIf(!process.env.DATABASE_URL)('push and reminders (Postgres)', () =
         body: JSON.stringify(body),
       }),
     )) as Response
+  const makeGame = async (hoursFromNow: number, status: 'scheduled' | 'cancelled' = 'scheduled') => {
+    const id = (
+      await payload.create({
+        collection: 'games',
+        overrideAccess: true,
+        data: {
+          title: `Push ${hoursFromNow} ${suffix}`, sport: 'football', level: 'medium', arena: arenaId, host: ids.a,
+          scheduledAt: new Date(Date.now() + hoursFromNow * 3_600_000).toISOString(), maxPlayers: 10, availablePlayers: 8, status,
+        },
+      })
+    ).id
+    gameIds.push(id)
+    for (const user of [ids.a, ids.b]) await payload.create({ collection: 'game-participants', overrideAccess: true, data: { game: id, user, side: 'home' } })
+    return id
+  }
   const owners = async (name: string) =>
     (await payload.find({ collection: 'push-subscriptions', where: { endpoint: { equals: endpoint(name) } }, depth: 0, overrideAccess: true })).docs.map((doc) => doc.user)
 
@@ -98,21 +113,7 @@ describe.skipIf(!process.env.DATABASE_URL)('push and reminders (Postgres)', () =
   })
 
   it('reminds the players of a game starting within two hours, once', async () => {
-    const game = async (hoursFromNow: number, status: 'scheduled' | 'cancelled' = 'scheduled') => {
-      const id = (
-        await payload.create({
-          collection: 'games',
-          overrideAccess: true,
-          data: {
-            title: `Push ${hoursFromNow} ${suffix}`, sport: 'football', level: 'medium', arena: arenaId, host: ids.a,
-            scheduledAt: new Date(Date.now() + hoursFromNow * 3_600_000).toISOString(), maxPlayers: 10, availablePlayers: 8, status,
-          },
-        })
-      ).id
-      gameIds.push(id)
-      for (const user of [ids.a, ids.b]) await payload.create({ collection: 'game-participants', overrideAccess: true, data: { game: id, user, side: 'home' } })
-      return id
-    }
+    const game = makeGame
     const soon = await game(1)
     const later = await game(3)
     const cancelled = await game(1, 'cancelled')
@@ -130,6 +131,39 @@ describe.skipIf(!process.env.DATABASE_URL)('push and reminders (Postgres)', () =
       sql`SELECT id FROM games WHERE id IN (${later}, ${cancelled}) AND reminded_at IS NOT NULL`,
     )
     expect(claimed.rows).toEqual([])
+  })
+
+  it('a reminder run cut off partway only loses the game it was on, not the ones after it', async () => {
+    const first = await makeGame(1.2)
+    const second = await makeGame(1.4)
+    const find = payload.find.bind(payload)
+    let cutOff = false
+    vi.spyOn(payload, 'find').mockImplementation((async (args: Parameters<typeof find>[0]) => {
+      if (args.collection === 'game-participants' && !cutOff) {
+        cutOff = true
+        throw new Error('cut off')
+      }
+      return find(args)
+    }) as never)
+    await expect(sendReminders(payload)).rejects.toThrow('cut off')
+    vi.restoreAllMocks()
+
+    // Marked games are never reminded again, so every game claimed before the cut was lost; the rest must still be waiting.
+    const waiting = await (payload.db as unknown as PostgresAdapter).drizzle.execute<{ id: number }>(
+      sql`SELECT id FROM games WHERE id IN (${first}, ${second}) AND reminded_at IS NULL`,
+    )
+    expect(waiting.rows.length).toBeGreaterThanOrEqual(1)
+    await sendReminders(payload)
+    const stillWaiting = await (payload.db as unknown as PostgresAdapter).drizzle.execute<{ id: number }>(
+      sql`SELECT id FROM games WHERE id IN (${first}, ${second}) AND reminded_at IS NULL`,
+    )
+    expect(stillWaiting.rows).toEqual([])
+  })
+  it('two reminder runs at the same moment remind each game once', async () => {
+    const mine = [await makeGame(0.5), await makeGame(0.7), await makeGame(0.9)]
+    await Promise.all([sendReminders(payload), sendReminders(payload), sendReminders(payload)])
+    const notices = (await listNotifications(payload, ids.b)).filter((notice) => notice.kind === 'reminder' && mine.includes(Number(notice.gameId)))
+    expect(notices.map((notice) => Number(notice.gameId)).sort()).toEqual([...mine].sort())
   })
 })
 
