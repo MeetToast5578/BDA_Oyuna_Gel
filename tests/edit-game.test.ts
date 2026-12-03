@@ -137,6 +137,21 @@ describe.skipIf(!process.env.DATABASE_URL)('editing a game while players join (P
     expect([game.maxPlayers, game.availablePlayers, game.title]).toEqual([10, 7, `Edit Game ${suffix}`])
   })
 
+  it('starts the reminder over when the game moves to another time, and leaves it alone when the time is the same', async () => {
+    const gameId = await makeGame()
+    const remindedAt = async () => (await payload.findByID({ collection: 'games', id: gameId, depth: 0, overrideAccess: true })).remindedAt
+    await payload.update({ collection: 'games', id: gameId, data: { remindedAt: new Date(Date.now() - 60_000).toISOString() }, overrideAccess: true })
+    const stored = (await payload.findByID({ collection: 'games', id: gameId, depth: 0, overrideAccess: true })).scheduledAt
+
+    // Same time, other details: the reminder already went out for this time.
+    expect((await updateGame(gameId, edit(10, 1, new Date(stored)))).ok).toBe(true)
+    expect(await remindedAt()).not.toBeNull()
+
+    // A new time: the reminder that was sent was for the old one, so the new time gets its own.
+    expect((await updateGame(gameId, edit(10, 1, new Date(Date.now() + 5 * HOUR_MS)))).ok).toBe(true)
+    expect(await remindedAt()).toBeNull()
+  })
+
   it('refuses an edit that saves after kick-off', async () => {
     const gameId = await makeGame(-0.1)
     expect(await updateGame(gameId, edit(10, 1))).toMatchObject({ ok: false, code: 'GAME_STARTED' })

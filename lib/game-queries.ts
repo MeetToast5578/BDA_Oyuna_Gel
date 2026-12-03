@@ -748,6 +748,9 @@ export async function updateGame(gameId: number, input: CreateGameInput): Promis
     // A bigger game has spots the waitlist is waiting for.
     promoted = await promoteWaiting(db, gameId)
 
+    // A new time starts the reminder over: one already sent was for the old time.
+    await db.execute(sql`UPDATE games SET reminded_at = NULL WHERE id = ${gameId} AND scheduled_at <> ${input.scheduledAt.toISOString()}`)
+
     await payload.update({
       collection: 'games',
       id: gameId,
