@@ -8,6 +8,7 @@ import { ProgressBar, SportBadge } from '@/components/games/bits'
 import { PlayersButton } from '@/components/games/PlayersButton'
 import { buttonClass } from '@/components/ui/button'
 import { Icon } from '@/components/ui/Icon'
+import { FlipText } from './FlipText'
 import styles from './TicketCarousel.module.css'
 
 /**
@@ -210,7 +211,7 @@ export function TicketCarousel({ games }: { games: FeaturedGame[] }) {
                 aria-label={clone ? undefined : `${(index % games.length) + 1} / ${games.length}`}
                 aria-hidden={clone || undefined}
               >
-                <Ticket game={games[index % games.length]} clone={clone} />
+                <Ticket game={games[index % games.length]} clone={clone} active={index === active} />
               </li>
             )
           })}
@@ -246,7 +247,7 @@ export function TicketCarousel({ games }: { games: FeaturedGame[] }) {
 }
 
 /** Memoised: the carousel re-renders whenever the centred card changes, mid-swipe. */
-const Ticket = memo(function Ticket({ game, clone }: { game: FeaturedGame; clone: boolean }) {
+const Ticket = memo(function Ticket({ game, clone, active }: { game: FeaturedGame; clone: boolean; active: boolean }) {
   const href = `/games/${game.id}`
   // A buffer copy still takes a click, but it is not a second Tab stop for the same game, and its
   // `aria-hidden` wrapper must not contain anything focusable.
@@ -256,11 +257,13 @@ const Ticket = memo(function Ticket({ game, clone }: { game: FeaturedGame; clone
     .join(' · ')
 
   return (
-    <article className={styles.ticket}>
+    // data-tilt: leans toward the pointer in 3D with a glare (MotionLayer).
+    <article className={styles.ticket} data-tilt>
       <div className={styles.ticketTop}>
         <span className={styles.when}>
           <span className={styles.whenDot} aria-hidden="true" />
-          {game.relativeTimeLabel}
+          {/* Clatters in like a stadium board whenever this ticket comes to the centre. */}
+          <FlipText text={game.relativeTimeLabel} play={active} />
         </span>
         <SportBadge sport={game.sport} label={game.sportLabel} solid />
       </div>

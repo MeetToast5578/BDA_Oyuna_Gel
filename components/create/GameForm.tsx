@@ -66,6 +66,8 @@ const API_ERRORS: Record<string, { field?: Field; message: string }> = {
   VENUE_SPORT_MISMATCH: { field: 'venue', message: 'Bu meydançada seçilmiş idman növü oynanmır.' },
   INVALID_DATE: { field: 'date', message: 'Tarix və saatı daxil edin.' },
   DATE_IN_PAST: { field: 'time', message: 'Oyunun vaxtı gələcəkdə olmalıdır.' },
+  DATE_TOO_FAR: { field: 'date', message: 'Oyunu ən çox bir il irəlidən təyin etmək olar.' },
+  TOO_MANY_GAMES: { message: 'Eyni anda ən çox 20 qarşıdan gələn oyununuz ola bilər. Əvvəlcə birini silin.' },
   INVALID_MAX_COUNT: { field: 'maxCount', message: MAX_COUNT_ERROR },
   INVALID_CURRENT_COUNT: { field: 'currentCount', message: CURRENT_COUNT_ERROR },
   INVALID_PHONE: { field: 'hostPhone', message: PHONE_ERROR },

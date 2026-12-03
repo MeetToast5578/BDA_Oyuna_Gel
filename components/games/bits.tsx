@@ -167,7 +167,7 @@ export function AvatarStack({
       style={{ '--overlap': `${overlap}px`, '--ring': `${ring}px` } as CSSProperties}
     >
       {people.map((person, index) => (
-        <span key={`${person.id ?? person.name}-${index}`} className={styles.stackItem}>
+        <span key={`${person.id ?? person.name}-${index}`} className={styles.stackItem} data-name={person.name}>
           <Avatar person={person} size={size} toneIndex={index} decorative />
         </span>
       ))}

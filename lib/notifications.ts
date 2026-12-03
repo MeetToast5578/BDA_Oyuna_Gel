@@ -6,7 +6,7 @@ import type { NoticeKind } from '@/lib/notify'
 export const NOTICE_TEXT: Record<NoticeKind, string> = {
   invited: 'Sizi oyuna dəvət etdilər',
   promoted: 'Gözləmə siyahısından oyuna keçdiniz',
-  changed: 'Oyunun vaxtı və ya yeri dəyişdi',
+  changed: 'Oyunun təfərrüatları dəyişdi',
   cancelled: 'Oyun ləğv edildi',
   removed: 'Təşkilatçı sizi oyundan çıxardı',
   resultReported: 'Hesab daxil edildi, təsdiqinizi gözləyir',

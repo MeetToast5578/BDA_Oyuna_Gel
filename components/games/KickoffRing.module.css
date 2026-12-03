@@ -1,0 +1,77 @@
+.ring {
+  --ring: var(--color-primary);
+  --ring-text: var(--color-primary);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  align-self: flex-start;
+  padding: 4px 14px 4px 4px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ring-text);
+  animation: ring-in 0.4s var(--ease-out) backwards;
+}
+
+/* The last hour: amber; once the game is on: the football green. */
+.ring[data-kind='soon'] {
+  --ring: var(--color-accent);
+  --ring-text: #8a5300;
+}
+
+.ring[data-kind='live'] {
+  --ring: var(--color-success);
+  --ring-text: var(--color-success-text);
+}
+
+.ring svg {
+  transform: rotate(-90deg);
+}
+
+.track,
+.progress {
+  fill: none;
+  stroke-width: 4;
+}
+
+.track {
+  stroke: var(--color-track);
+}
+
+.progress {
+  stroke: var(--ring);
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.8s var(--ease-out);
+}
+
+.label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pulse {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ring);
+  animation: live-pulse 1.6s ease-out infinite;
+}
+
+@keyframes live-pulse {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--ring) 55%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 8px transparent;
+  }
+}
+
+@keyframes ring-in {
+  from {
+    opacity: 0.01;
+    transform: translateY(6px);
+  }
+}

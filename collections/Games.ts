@@ -1,7 +1,20 @@
-import type { CollectionConfig } from 'payload'
+import type { CollectionConfig, FieldAccess } from 'payload'
 
 import { invalidateGamesCache } from '../lib/cache-tags'
 import { isAdmin } from './access'
+
+/**
+ * The host's own contact details: the host and admins only. Joined players see them through /api/v1
+ * (which reads with `overrideAccess` and checks the viewer itself); Payload's own REST route, which is
+ * open to everyone for reading games, must not.
+ */
+const hostOrAdminField: FieldAccess = ({ req, doc }) => {
+  const user = req.user as { id: number | string; role?: string } | null
+  if (!user) return false
+  if (user.role === 'admin') return true
+  const host = doc?.host as { id?: number | string } | number | string | undefined
+  return (typeof host === 'object' ? host?.id : host) === user.id
+}
 
 export const Games: CollectionConfig = {
   slug: 'games',
@@ -102,6 +115,7 @@ export const Games: CollectionConfig = {
       admin: {
         description: 'WhatsApp or Telegram group invite link. Shown only to the host and players who joined; emptied 30 days after the game.',
       },
+      access: { read: hostOrAdminField },
     },
     {
       name: 'contactPhone',
@@ -109,15 +123,7 @@ export const Games: CollectionConfig = {
       admin: {
         description: 'Host\'s contact number. The API only shows it to players who joined and to the host.',
       },
-      access: {
-        read: ({ req, doc }) => {
-          const user = req.user as { id: number | string; role?: string } | null
-          if (!user) return false
-          if (user.role === 'admin') return true
-          const host = doc?.host as { id?: number | string } | number | string | undefined
-          return (typeof host === 'object' ? host?.id : host) === user.id
-        },
-      },
+      access: { read: hostOrAdminField },
     },
     {
       name: 'homeTeam',

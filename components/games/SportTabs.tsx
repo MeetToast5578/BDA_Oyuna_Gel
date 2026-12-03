@@ -65,6 +65,7 @@ export function SportTabs({
                 replace
                 className={`${styles.tab} ${isActive ? styles.active : ''}`}
                 data-sport={sport.iconKey}
+                data-spotlight
                 aria-current={isActive ? 'true' : undefined}
                 onClick={(event) => select(event, target, href)}
               >

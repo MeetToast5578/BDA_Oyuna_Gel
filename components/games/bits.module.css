@@ -114,7 +114,46 @@
 
 .stackItem + .stackItem {
   margin-left: calc((var(--overlap) - var(--spread, 0px)) * -1);
-  transition: margin-left 0.25s var(--ease-out);
+  transition: margin-left 0.35s var(--ease-out);
+}
+
+/* A fanned-out avatar lifts and shows its name. Decoration only: the players list has the names too. */
+.stackItem {
+  position: relative;
+  transition: transform 0.3s var(--ease-spring);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .stackItem[data-name]:hover {
+    z-index: 2;
+    transform: translateY(-4px);
+  }
+
+  .stackItem[data-name]::after {
+    content: attr(data-name);
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 50%;
+    padding: 4px 8px;
+    border-radius: 8px;
+    background: var(--color-ink);
+    color: #fff;
+    font-size: 11.5px;
+    font-weight: 600;
+    line-height: 1.3;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transform: translate(-50%, 4px);
+    transition:
+      opacity 0.2s ease,
+      transform 0.2s ease;
+  }
+
+  .stackItem[data-name]:hover::after {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
 }
 
 .stack .avatar {

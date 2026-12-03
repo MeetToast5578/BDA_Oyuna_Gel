@@ -19,7 +19,7 @@ export function HowItWorks() {
       </h2>
       <ol className={styles.steps}>
         {STEPS.map((step, index) => (
-          <li key={step.title} className={styles.step} data-sport={step.sport}>
+          <li key={step.title} className={styles.step} data-sport={step.sport} data-spotlight>
             <span className={styles.tile} aria-hidden="true">
               <Icon name={step.icon} size={24} />
               <span className={styles.number}>{index + 1}</span>

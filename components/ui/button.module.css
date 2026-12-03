@@ -17,12 +17,49 @@
     color 0.15s ease,
     opacity 0.15s ease,
     box-shadow 0.2s ease,
-    transform 0.2s var(--ease-out);
+    transform 0.45s var(--ease-spring);
 }
 
+/* Press: a quick squash, then a springy release (the transition above). */
 .button:active:not(:disabled) {
-  transform: translateY(1px) scale(0.98);
+  transform: scale(0.96);
   transition-duration: 0.08s;
+}
+
+/* Outline buttons: on hover the colour pours in from wherever the pointer entered, and drains out
+   where it leaves. --fx/--fy come from components/site/MotionLayer.tsx; without them it grows from
+   the centre. */
+.outlineDark::before,
+.outlinePrimary::before {
+  content: '';
+  position: absolute;
+  top: var(--fy, 50%);
+  left: var(--fx, 50%);
+  z-index: -1;
+  width: 260%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--color-ink);
+  translate: -50% -50%;
+  scale: 0;
+  pointer-events: none;
+  transition: scale 0.5s var(--ease-out);
+}
+
+.outlinePrimary::before {
+  background: var(--color-primary);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .outlineDark:hover:not(:disabled)::before,
+  .outlinePrimary:hover:not(:disabled)::before {
+    scale: 1;
+  }
+
+  .outlineDark:hover:not(:disabled),
+  .outlinePrimary:hover:not(:disabled) {
+    color: #fff;
+  }
 }
 
 .button:disabled,

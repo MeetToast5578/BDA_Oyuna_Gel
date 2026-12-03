@@ -19,7 +19,8 @@ import {
 import { getPayloadClient } from '@/lib/game-queries'
 import { promoteWaiting } from '@/lib/join-game'
 import type { Promotions } from '@/lib/promotions'
-import { playerElo, playerRecords } from '@/lib/records'
+import { playerRecords } from '@/lib/records'
+import { cachedPlayerElo } from '@/lib/records-cached'
 import { leaveAllClubs, userClubs } from '@/lib/teams'
 import { outcomeFor, summarize, summarizeBySport, type Side } from '@/lib/team-logic'
 
@@ -211,7 +212,7 @@ async function playedHistory(payload: Payload, userId: number, now: Date) {
       ORDER BY g.scheduled_at DESC, g.id DESC
       LIMIT ${HISTORY_LIMIT}
     `),
-    playerElo(db, userId),
+    cachedPlayerElo(userId),
   ])
   const history = rows.map((row) => {
     const scored = row.home_score !== null && row.away_score !== null

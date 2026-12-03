@@ -490,6 +490,7 @@ spots move when `maxCount` changes.
 | 400    | `MAX_COUNT_BELOW_PLAYERS` | `maxCount` is lower than the players already in the game     |
 | 400    | `INVALID_MAX_COUNT`       | Not even, or past the sport's limit (e.g. 10 players, tennis)|
 | 400    | `DATE_IN_PAST`            | The new start time has already passed                        |
+| 400    | `DATE_TOO_FAR`            | The new start time is more than 365 days ahead               |
 | 400    | `VENUE_SPORT_MISMATCH`    | The venue does not host the chosen sport                      |
 | 401    | `UNAUTHENTICATED`         | Not signed in                                                 |
 | 403    | `NOT_GAME_HOST`           | Signed in, but not this game's host                           |
@@ -612,7 +613,7 @@ the rest by name; the picker badges them "Tərəfdaş". Their contact details (`
 
 The host name ("Ad Soyad (Host)") comes from the account, so show it read-only.
 
-**201** `{ "game": { …as GET /api/v1/games/{id} }, "savedToProfile": true }`. Errors: `401 UNAUTHENTICATED`; `400` with `INVALID_SPORT`, `INVALID_LEVEL`, `INVALID_VENUE`, `INVALID_DATE`, `DATE_IN_PAST`, `INVALID_MAX_COUNT`, `INVALID_CURRENT_COUNT`, `INVALID_PHONE`, `VENUE_NOT_FOUND`, `VENUE_SPORT_MISMATCH`, `PHONE_REQUIRED`, `INVALID_TEAM`, `TEAM_NOT_FOUND`, `TEAM_SPORT_MISMATCH`, `SAME_TEAM`, `INVALID_SIDE`; `409 NOT_A_MEMBER` (the host isn't in the club of their own side); `429 RATE_LIMITED` (10 games an hour per user or IP).
+**201** `{ "game": { …as GET /api/v1/games/{id} }, "savedToProfile": true }`. Errors: `401 UNAUTHENTICATED`; `400` with `INVALID_SPORT`, `INVALID_LEVEL`, `INVALID_VENUE`, `INVALID_DATE`, `DATE_IN_PAST`, `DATE_TOO_FAR` (more than 365 days ahead), `INVALID_MAX_COUNT`, `INVALID_CURRENT_COUNT`, `INVALID_PHONE`, `VENUE_NOT_FOUND`, `VENUE_SPORT_MISMATCH`, `PHONE_REQUIRED`, `INVALID_TEAM`, `TEAM_NOT_FOUND`, `TEAM_SPORT_MISMATCH`, `SAME_TEAM`, `INVALID_SIDE`; `409 NOT_A_MEMBER` (the host isn't in the club of their own side); `409 TOO_MANY_GAMES` (the host already has 20 upcoming games); `429 RATE_LIMITED` (10 games an hour per user or IP).
 
 ### Remembered phone number
 
@@ -861,6 +862,8 @@ an account another way.
 | Daxil ol            | Link to `/api/auth/google`. The callback verifies the code with Google server-side, requires a verified email, and creates the account on first sign-in (name, email, profile picture), then sets the `google_session` cookie |
 | Current user        | `GET /api/users/me`                                                                     |
 | Log out             | `POST /api/users/logout` (Payload session) **and** `POST /api/auth/logout` (Google session cookie) |
+
+Signing out of a Google session also ends every earlier session of that person (their other devices too): the session is a signed token with no server-side record, so `users.sessionsValidFrom` marks when older ones stop working.
 
 Users can only read their own account here, and only admins can change one: the site edits profiles
 through `PATCH /api/v1/me`, which validates first. Payload's own email/password login stays enabled for

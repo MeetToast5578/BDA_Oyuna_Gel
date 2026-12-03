@@ -6,6 +6,13 @@
  * included), and it is deterministic, so the same run produces the same data. Only user accounts
  * outside the seed domain — your own admin login — are kept. Use a disposable development
  * database only. All generated games are labelled demos and excluded from real ratings.
+ *
+ * `npm run seed -- --real` is for a preview database: the games are written as ordinary games (no
+ * "Nümunə" label, joinable, counted in ratings), and it adds partner venues, attendance, late
+ * cancellations and waitlists, so every screen has data. Never on the live database.
+ *
+ * Preview deploys with SEED_SAMPLE_DATA=1 (set only for preview branches in Vercel) run it with
+ * `--if-empty`, which seeds only a database without games, so later deploys keep what testers made.
  */
 import { randomBytes } from 'node:crypto'
 import { getPayload } from 'payload'
@@ -13,11 +20,15 @@ import { getPayload } from 'payload'
 import config from '../payload.config'
 import { BAKU_UTC_OFFSET, SPORTS, startOfBakuDay } from '../lib/game-backend'
 import { demoPeople } from '../lib/demo-players'
+import { seedRefusal } from '../lib/seed-guard'
 
 /** Seed accounts are recognised by this email domain; that is how the wipe leaves real users alone. */
 const SEED_EMAIL_DOMAIN = 'seed.oyunagel.az'
+/** `--real` players move here at the end, so the hero counts them as players (it skips the seed domain). */
+const SAMPLE_EMAIL_DOMAIN = 'sample.oyunagel.az'
 /** Fixed so a re-run reproduces exactly the same dataset. */
 const RANDOM_SEED = 20260917
+const AS_REAL = process.argv.includes('--real')
 
 const HOUR_MS = 60 * 60 * 1000
 const MINUTE_MS = 60 * 1000
@@ -253,8 +264,20 @@ function planGames(): PlannedGame[] {
 
 // ---------------------------------------------------------------------------- run
 
+// The seed wipes games, venues and teams; it must never reach the live site (lib/seed-guard.ts).
+const refusal = seedRefusal(process.env)
+if (refusal) throw new Error(`seed: ${refusal}`)
+
 const payload = await getPayload({ config })
 const log = (message: string) => payload.logger.info(message)
+
+if (process.argv.includes('--if-empty')) {
+  const existing = await payload.db.pool.query('SELECT 1 FROM games LIMIT 1')
+  if (existing.rowCount) {
+    log('Games already exist; leaving the database as it is (--if-empty).')
+    process.exit(0)
+  }
+}
 
 /**
  * Payload's bulk delete removes documents one at a time, which against a remote database turns a
@@ -267,8 +290,8 @@ const SEEDED_TABLES = ['game_participants', 'join_attempts', 'games', 'teams', '
 await payload.db.pool.query(`TRUNCATE TABLE ${SEEDED_TABLES.join(', ')} RESTART IDENTITY CASCADE`)
 
 // Users are the exception: real accounts share the table, so only seed addresses are removed.
-const removed = await payload.db.pool.query('DELETE FROM users WHERE email LIKE $1', [`%@${SEED_EMAIL_DOMAIN}`])
-log(`Removed ${removed.rowCount ?? 0} seed accounts; anything outside @${SEED_EMAIL_DOMAIN} was left alone.`)
+const removed = await payload.db.pool.query('DELETE FROM users WHERE email LIKE $1 OR email LIKE $2', [`%@${SEED_EMAIL_DOMAIN}`, `%@${SAMPLE_EMAIL_DOMAIN}`])
+log(`Removed ${removed.rowCount ?? 0} seed accounts; anything outside @${SEED_EMAIL_DOMAIN} and @${SAMPLE_EMAIL_DOMAIN} was left alone.`)
 
 /** Postgres collections use numeric ids, as `payload-types.ts` reflects. */
 type Id = number
@@ -347,8 +370,8 @@ for (const [index, game] of planned.entries()) {
     collection: 'games',
     overrideAccess: true,
     data: {
-      title: `Nümunə · ${game.title}`,
-      isDemo: true,
+      title: AS_REAL ? game.title : `Nümunə · ${game.title}`,
+      isDemo: !AS_REAL,
       sport: game.sport,
       level: game.level,
       arena: arenaIds[game.venueIndex],
@@ -398,6 +421,35 @@ for (const game of shuffled(createdGames).slice(0, 18)) {
     },
   })
   attempts++
+}
+
+if (AS_REAL) {
+  log('Adding partner venues, attendance, late cancellations and waitlists…')
+  const sql = (text: string, values: unknown[] = []) => payload.db.pool.query(text, values)
+  // Three partners with contact details; no booking link, since there is no real booking page.
+  const partners: Array<[number, string, string, string]> = [
+    [0, '+994124401212', '40–60 ₼/saat', '09:00–24:00'],
+    [3, '+994125550707', '20–30 ₼/saat', '08:00–23:00'],
+    [7, '+994124209090', '25 ₼/saat', '07:00–22:00'],
+  ]
+  for (const [index, phone, price, hours] of partners) {
+    await sql('UPDATE arenas SET partner = true, phone = $1, price_note = $2, hours = $3 WHERE id = $4', [phone, price, hours, arenaIds[index]])
+  }
+  // Hosts mark who came to finished games: most did, about one in eight did not.
+  await sql(`UPDATE game_participants p SET attendance = CASE WHEN random() < 0.12 THEN 'absent' ELSE 'came' END::enum_game_participants_attendance
+    FROM games g WHERE g.id = p.game_id AND g.status = 'finished'`)
+  // A few players who tend to drop out late, so reliability scores vary.
+  await sql(`UPDATE users SET late_cancellations = (id % 4) WHERE email LIKE $1 AND id % 5 = 0`, [`%@${SEED_EMAIL_DOMAIN}`])
+  // Full upcoming games get a short waitlist of players not already in them.
+  const full = await sql(`SELECT id, sport::text AS sport, host_id FROM games WHERE status = 'scheduled' AND available_players = 0 AND scheduled_at > now()`)
+  for (const game of full.rows as Array<{ id: number; sport: Sport; host_id: number }>) {
+    const inGame = new Set((await sql('SELECT user_id FROM game_participants WHERE game_id = $1', [game.id])).rows.map((row) => row.user_id))
+    const waiting = shuffled(users.filter((user) => user.sport === game.sport && user.id !== game.host_id && !inGame.has(user.id))).slice(0, pickInt(1, 3))
+    for (const user of waiting) {
+      await sql('INSERT INTO game_waitlist (game_id, user_id, name, phone, updated_at, created_at) VALUES ($1, $2, $3, $4, now(), now())', [game.id, user.id, user.fullName, user.phoneNumber])
+    }
+  }
+  await sql('UPDATE users SET email = replace(email, $1, $2) WHERE email LIKE $3', [`@${SEED_EMAIL_DOMAIN}`, `@${SAMPLE_EMAIL_DOMAIN}`, `%@${SEED_EMAIL_DOMAIN}`])
 }
 
 const upcoming = planned.filter((game) => game.status === 'scheduled').length

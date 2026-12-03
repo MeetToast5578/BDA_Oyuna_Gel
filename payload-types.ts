@@ -155,6 +155,7 @@ export interface User {
    * Last-minute cancellations (left a game within 3 hours of kick-off).
    */
   lateCancellations?: number | null;
+  sessionsValidFrom?: string | null;
   googleId?: string | null;
   updatedAt: string;
   createdAt: string;
@@ -657,6 +658,7 @@ export interface UsersSelect<T extends boolean = true> {
   profilePicture?: T;
   avatarUrl?: T;
   lateCancellations?: T;
+  sessionsValidFrom?: T;
   googleId?: T;
   updatedAt?: T;
   createdAt?: T;

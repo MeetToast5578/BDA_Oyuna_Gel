@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { ViewTransition } from 'react'
 
 import type { GameCard as GameCardData } from '@/lib/api-types'
 import { isUpcoming, matchupLabel } from '@/lib/game-backend'
@@ -38,15 +39,24 @@ export function GameCard({
   const past = context === 'past'
 
   return (
-    <article className={styles.card} data-sport={game.sport}>
+    <article className={styles.card} data-sport={game.sport} data-spotlight="glow">
       <div className={styles.media}>
-        <CoverImage
-          src={game.coverImage.thumbnailUrl}
-          fallbackSrc={game.coverImage.fallbackUrl}
-          alt=""
-          sizes="(max-width: 599px) 104px, (max-width: 859px) 100vw, (max-width: 1023px) 50vw, 339px"
-          priority={priority}
-        />
+        {/* Named like the game page's cover, so opening the game morphs this photo into it. */}
+        <ViewTransition name={`game-cover-${game.id}`} share="morph" default="none">
+          <div className={styles.cover}>
+            <CoverImage
+              src={game.coverImage.thumbnailUrl}
+              fallbackSrc={game.coverImage.fallbackUrl}
+              alt=""
+              sizes="(max-width: 599px) 104px, (max-width: 859px) 100vw, (max-width: 1023px) 50vw, 339px"
+              priority={priority}
+            />
+          </div>
+        </ViewTransition>
+        <span className={styles.peek} aria-hidden="true">
+          Oyuna bax
+          <Icon name="arrowRight" size={14} />
+        </span>
         <div className={styles.badges}>
           <LevelBadge level={game.level} label={game.levelLabel} />
           <SportBadge sport={game.sport} label={game.sportLabel} />

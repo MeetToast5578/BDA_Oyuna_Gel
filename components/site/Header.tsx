@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Suspense } from 'react'
+import { Suspense, type CSSProperties } from 'react'
 
 import { getCurrentUser, getNoticeCount } from '@/lib/session'
 import { Avatar } from '@/components/games/bits'
@@ -8,6 +8,7 @@ import styles from './Header.module.css'
 import { LogoutButton } from './LogoutButton'
 import { MobileMenu } from './MobileMenu'
 import { Icon } from '@/components/ui/Icon'
+import { NavIndicator } from './NavIndicator'
 import { NavLink } from './NavLink'
 
 const MENU_LINKS = [
@@ -112,29 +113,32 @@ function SessionActionsFallback() {
 
 export function Header() {
   return (
-    <header className={styles.header}>
+    // data-autohide: slides away while scrolling down, back on the way up (MotionLayer).
+    <header className={styles.header} data-autohide>
       <nav className={styles.nav} aria-label="Əsas naviqasiya">
         <Logo />
 
-        <ul className={styles.links}>
-          {MENU_LINKS.slice(0, 4).map((link) => (
-            <li key={link.href}>
-              {/* NavLink reads the pathname, which only exists at request time; the plain link is
+        <NavIndicator>
+          <ul className={styles.links}>
+            {MENU_LINKS.slice(0, 4).map((link) => (
+              <li key={link.href}>
+                {/* NavLink reads the pathname, which only exists at request time; the plain link is
                   prerendered into the shell and the active-state version swaps in after hydration. */}
-              <Suspense
-                fallback={
-                  <Link href={link.href} className={styles.link}>
+                <Suspense
+                  fallback={
+                    <Link href={link.href} className={styles.link}>
+                      {link.label}
+                    </Link>
+                  }
+                >
+                  <NavLink href={link.href} className={styles.link}>
                     {link.label}
-                  </Link>
-                }
-              >
-                <NavLink href={link.href} className={styles.link}>
-                  {link.label}
-                </NavLink>
-              </Suspense>
-            </li>
-          ))}
-        </ul>
+                  </NavLink>
+                </Suspense>
+              </li>
+            ))}
+          </ul>
+        </NavIndicator>
 
         <div className={styles.actions}>
           <div className={styles.session}>
@@ -142,7 +146,8 @@ export function Header() {
               <SessionActions />
             </Suspense>
           </div>
-          <Link href="/games/new" className={buttonClass('primary', 'md', { className: styles.create })}>
+          <Link href="/games/new" className={buttonClass('primary', 'md', { className: styles.create })} data-magnetic>
+            <Icon name="plus" size={18} />
             Oyun yarat
           </Link>
           <MobileMenu
@@ -153,11 +158,22 @@ export function Header() {
             }
           >
             <ul className={styles.menuLinks}>
-              {MENU_LINKS.map((link) => (
-                <li key={link.href}>
-                  <Link href={link.href} className={styles.menuLink}>
-                    {link.label}
-                  </Link>
+              {MENU_LINKS.map((link, index) => (
+                <li key={link.href} style={{ '--i': index } as CSSProperties}>
+                  {/* As in the bar: plain link in the static shell, the one marking the current page after hydration. */}
+                  <Suspense
+                    fallback={
+                      <Link href={link.href} className={styles.menuLink}>
+                        {link.label}
+                        <Icon name="next" size={16} />
+                      </Link>
+                    }
+                  >
+                    <NavLink href={link.href} className={styles.menuLink}>
+                      {link.label}
+                      <Icon name="next" size={16} />
+                    </NavLink>
+                  </Suspense>
                 </li>
               ))}
               <Suspense fallback={null}>

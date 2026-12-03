@@ -41,7 +41,7 @@ export async function POST(request: Request) {
     if (await isRateLimited(payload, 'createGame', { userId, ip: clientIp(request) })) return rateLimitedResponse()
     const result = await createGame({ id: userId, phoneNumber: user.phoneNumber }, parsed.input)
     if (!result.ok) {
-      const status = result.code === 'NOT_A_MEMBER' ? 409 : (INVITE_ERRORS[result.code as InviteErrorCode]?.status ?? 400)
+      const status = result.code === 'NOT_A_MEMBER' || result.code === 'TOO_MANY_GAMES' ? 409 : (INVITE_ERRORS[result.code as InviteErrorCode]?.status ?? 400)
       return apiError(result.code, result.message, status)
     }
 

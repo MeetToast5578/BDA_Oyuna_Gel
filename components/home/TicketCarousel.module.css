@@ -36,6 +36,8 @@
 .slide {
   flex: 0 0 var(--slide-w);
   scroll-snap-align: center;
+  /* Depth for the ticket's 3D tilt (data-tilt). */
+  perspective: 900px;
 }
 
 /*
@@ -100,7 +102,13 @@
   transition:
     border-color 0.25s ease,
     background-color 0.25s ease,
-    scale 0.25s var(--ease-out);
+    scale 0.25s var(--ease-out),
+    rotate 0.5s var(--ease-out);
+}
+
+/* While the pointer drives the tilt, follow it closely. */
+.ticket[data-tilting] {
+  transition-duration: 0.25s, 0.25s, 0.25s, 0.08s;
 }
 
 .ticketTop {
@@ -117,10 +125,11 @@
   padding: 8px;
   border-radius: 99px;
   background: color-mix(in srgb, var(--color-primary-night) 40%, transparent);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   line-height: 1;
   color: var(--color-accent);
+  font-variant-numeric: tabular-nums;
 }
 
 .whenDot {

@@ -1,3 +1,4 @@
+import { DotField } from '@/components/site/DotField'
 import styles from './Auth.module.css'
 
 function GoogleIcon() {
@@ -63,6 +64,8 @@ export function AuthShell({
     <section className={styles.shell} aria-labelledby="auth-title">
       <div className={styles.grid} aria-hidden="true" />
       <div className={styles.glow} aria-hidden="true" />
+      {/* Dots that bulge away from the mouse and warm to amber near it. */}
+      <DotField />
       <div className={styles.container}>
         <div className={styles.head}>
           {eyebrow && <p className={styles.eyebrow}>{eyebrow}</p>}

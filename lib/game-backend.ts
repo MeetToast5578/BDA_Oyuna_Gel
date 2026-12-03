@@ -39,6 +39,9 @@ export const SPORTS = Object.keys(SPORT_META)
 
 /** A game's max players is even (two equal sides), from one a side up to the sport's `maxPlayers`. */
 export const MIN_MAX_PLAYERS = 2
+/** How far ahead a game can be set, and how many upcoming games one host can keep at once. */
+export const MAX_DAYS_AHEAD = 365
+export const MAX_UPCOMING_HOSTED = 20
 export const PLAYER_COUNT_STEP = 2
 
 export const LEVEL_LABELS: Record<string, string> = {
@@ -398,6 +401,9 @@ function parseGameForm(body: unknown, now: Date, fixedCurrentCount?: number): Cr
     return fail('INVALID_DATE', 'scheduledDate must be YYYY-MM-DD and scheduledTime HH:mm.')
   }
   if (scheduledAt <= now) return fail('DATE_IN_PAST', 'The game must start in the future.')
+  if (scheduledAt.getTime() > now.getTime() + MAX_DAYS_AHEAD * 24 * 3_600_000) {
+    return fail('DATE_TOO_FAR', `The game can be at most ${MAX_DAYS_AHEAD} days ahead.`)
+  }
 
   const maxCount = Number(data.maxCount)
   const sportMax = SPORT_META[sport].maxPlayers

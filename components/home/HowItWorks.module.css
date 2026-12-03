@@ -57,7 +57,16 @@
 }
 
 .step:hover .tile {
-  transform: rotate(-8deg) scale(1.06);
+  background: var(--gradient-warm);
+  box-shadow: 0 10px 20px -10px var(--color-accent);
+  animation: tile-hop 0.55s var(--ease-spring);
+}
+
+/* The icon tile turns warm and hops, like a ball bounced once. */
+@keyframes tile-hop {
+  40% {
+    transform: translateY(-7px) rotate(-10deg) scale(1.12);
+  }
 }
 
 .number {

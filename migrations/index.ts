@@ -19,6 +19,7 @@ import * as migration_20261029_105436_venue_suggestions from './20261029_105436_
 import * as migration_20261115_195043_demo_games from './20261115_195043_demo_games';
 import * as migration_20261127_213649_reliability from './20261127_213649_reliability';
 import * as migration_20261127_214025_partner_venues from './20261127_214025_partner_venues';
+import * as migration_20261203_121247_sessions_valid_from from './20261203_121247_sessions_valid_from';
 
 export const migrations = [
   {
@@ -125,5 +126,10 @@ export const migrations = [
     up: migration_20261127_214025_partner_venues.up,
     down: migration_20261127_214025_partner_venues.down,
     name: '20261127_214025_partner_venues',
+  },
+  {
+    up: migration_20261203_121247_sessions_valid_from.up,
+    down: migration_20261203_121247_sessions_valid_from.down,
+    name: '20261203_121247_sessions_valid_from'
   },
 ];

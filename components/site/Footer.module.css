@@ -5,11 +5,16 @@
   background:
     radial-gradient(50% 80% at 100% 0%, color-mix(in srgb, var(--color-violet) 45%, transparent), transparent 70%),
     radial-gradient(40% 70% at 0% 100%, color-mix(in srgb, var(--sport-football) 16%, transparent), transparent 70%),
+    /* Faint 24px grid for the pixel trail (PixelTrail.tsx uses the same cell size). */
+    linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px) 0 0 / 24px 24px,
     var(--color-footer);
   padding: 65px 0 64px;
 }
 
 .inner {
+  position: relative;
+  z-index: 1;
   max-width: calc(1120px + 2 * 32px);
   margin-inline: auto;
   padding-inline: 32px;
@@ -112,16 +117,35 @@
 }
 
 .link {
+  position: relative;
   border-radius: 4px;
   font-size: 15px;
   line-height: 23.25px;
   transition: color 0.15s ease;
 }
 
+/* A warm underline that slides in from the left on hover and out to the right after. */
+.link::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: -3px;
+  left: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--color-accent), #f26b4f, var(--sport-tennis));
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 0.4s var(--ease-out);
+}
+
 .link:hover {
   color: #fff;
-  text-decoration: underline;
-  text-underline-offset: 4px;
+}
+
+.link:hover::after {
+  transform: scaleX(1);
+  transform-origin: left;
 }
 
 .bottom {

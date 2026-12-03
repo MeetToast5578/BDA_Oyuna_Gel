@@ -7,6 +7,7 @@ import { GAMES_CACHE_TAG, invalidateGamesCache } from '@/lib/cache-tags'
 import {
   DEFAULT_CITY,
   FEATURED_WINDOW_HOURS,
+  MAX_UPCOMING_HOSTED,
   SPORT_META,
   SPORTS,
   countOpenGamesBySport,
@@ -147,18 +148,21 @@ export async function getSiteStats(city: string) {
 
   const payload = await getPayloadClient()
   const openWhere = upcomingOpenWhere(city, new Date())
-  const [openGames, venues, users, seedUsers] = await Promise.all([
+  const [openGames, allOpenGames, venues, users, seedUsers] = await Promise.all([
     payload.count({
       collection: 'games',
       where: { and: [...(openWhere.and ?? []), { isDemo: { not_equals: true } }] },
       overrideAccess: true,
     }),
+    payload.count({ collection: 'games', where: openWhere, overrideAccess: true }),
     payload.count({ collection: 'arenas', where: cityWhere('city', city), overrideAccess: true }),
     payload.count({ collection: 'users', overrideAccess: true }),
     // Payload's not_like doesn't match a substring on Postgres, so the seed accounts are counted and subtracted.
     payload.count({ collection: 'users', where: { email: { like: '@seed.oyunagel.az' } }, overrideAccess: true }),
   ])
-  return { openGames: openGames.totalDocs, venues: venues.totalDocs, players: users.totalDocs - seedUsers.totalDocs }
+  // Until real games exist, the open-games counter counts the "Nümunə" examples shown below it,
+  // so the hero always has its three numbers (owner's call, December 2026).
+  return { openGames: openGames.totalDocs || allOpenGames.totalDocs, venues: venues.totalDocs, players: users.totalDocs - seedUsers.totalDocs }
 }
 
 export async function getOpenGamesCountBySport(city: string, now = Date.now()) {
@@ -609,6 +613,16 @@ export async function createGame(host: { id: number; phoneNumber?: string | null
   const clubs = await clubsError(payload, input)
   if (clubs) return clubs
 
+  // Past games and cancelled ones don't count. Two creates at the same instant may both slip in; one over is harmless.
+  const upcoming = await payload.count({
+    collection: 'games',
+    where: { and: [{ host: { equals: host.id } }, { status: { equals: 'scheduled' } }, { scheduledAt: { greater_than: new Date().toISOString() } }] },
+    overrideAccess: true,
+  })
+  if (upcoming.totalDocs >= MAX_UPCOMING_HOSTED) {
+    return { ok: false, code: 'TOO_MANY_GAMES', message: `Eyni anda ən çox ${MAX_UPCOMING_HOSTED} qarşıdan gələn oyununuz ola bilər. Əvvəlcə birini silin.` }
+  }
+
   // One transaction: the game and its first player, the host, are created together or not at all.
   const transactionID = (await payload.db.beginTransaction()) ?? undefined
   const req = { transactionID }
@@ -744,6 +758,9 @@ export async function updateGame(gameId: number, input: CreateGameInput): Promis
 
     // A bigger game has spots the waitlist is waiting for.
     promoted = await promoteWaiting(db, gameId)
+
+    // A new time starts the reminder over: one already sent was for the old time.
+    await db.execute(sql`UPDATE games SET reminded_at = NULL WHERE id = ${gameId} AND scheduled_at <> ${input.scheduledAt.toISOString()}`)
 
     await payload.update({
       collection: 'games',

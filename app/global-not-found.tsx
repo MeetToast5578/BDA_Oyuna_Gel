@@ -3,6 +3,7 @@ import { Inter, Space_Grotesk } from 'next/font/google'
 
 import { Footer } from '@/components/site/Footer'
 import { Header } from '@/components/site/Header'
+import { MotionLayer } from '@/components/site/MotionLayer'
 import NotFound from './(frontend)/not-found'
 import './(frontend)/globals.css'
 
@@ -24,6 +25,7 @@ export default function GlobalNotFound() {
           <NotFound />
         </main>
         <Footer />
+        <MotionLayer />
       </body>
     </html>
   )

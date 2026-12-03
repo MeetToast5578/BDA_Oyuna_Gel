@@ -73,8 +73,10 @@ export const Users: CollectionConfig = {
             })
 
             const user = result.docs[0]
+            // Issued before the person last signed out: the cookie was copied, or the sign-out is meant to end it.
+            const signedOut = user?.sessionsValidFrom != null && (claims.iat ?? 0) * 1000 < Date.parse(user.sessionsValidFrom)
             return {
-              user: user ? { ...user, collection: 'users' } : null,
+              user: user && !signedOut ? { ...user, collection: 'users' } : null,
             }
           } catch {
             return { user: null }
@@ -145,6 +147,20 @@ export const Users: CollectionConfig = {
       admin: {
         readOnly: true,
         description: 'Last-minute cancellations (left a game within 3 hours of kick-off).',
+      },
+    },
+    {
+      // Signing out ends every Google session issued before this moment: the session is a signed token with
+      // no server-side record, so this is how a copied cookie stops working. Written by the logout route only.
+      name: 'sessionsValidFrom',
+      type: 'date',
+      access: {
+        create: adminOnlyField,
+        update: adminOnlyField,
+      },
+      admin: {
+        readOnly: true,
+        hidden: true,
       },
     },
     {
