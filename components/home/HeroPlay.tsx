@@ -91,7 +91,8 @@ export function HeroPlay() {
 
   useEffect(() => {
     const hero = wrap.current?.parentElement
-    const els = ballRefs.current
+    // A copy: on unmount React empties `ballRefs.current` before this effect's cleanup runs, and the cleanup needs the balls.
+    const els = [...ballRefs.current]
     if (!hero || els.some((el) => !el)) return
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
     // The balls are hidden on narrow screens (CSS); then only the rings and the grid light play.
