@@ -39,21 +39,6 @@
   pointer-events: auto;
 }
 
-/* Reading progress: a warm line along the bar's bottom edge fills as the page scrolls. */
-.nav::after {
-  content: '';
-  position: absolute;
-  right: 18px;
-  bottom: -1px;
-  left: 18px;
-  height: 2px;
-  border-radius: 2px;
-  background: linear-gradient(90deg, var(--color-accent), #f26b4f, var(--color-violet));
-  transform: scaleX(0);
-  transform-origin: left;
-  pointer-events: none;
-}
-
 /* Lifts off the page once it starts scrolling. Driven by the scroll position itself, no script. */
 @supports (animation-timeline: scroll()) {
   .nav {
@@ -61,23 +46,12 @@
     animation-timeline: scroll(root);
     animation-range: 0 64px;
   }
-
-  .nav::after {
-    animation: read-progress linear both;
-    animation-timeline: scroll(root);
-  }
 }
 
 @keyframes header-lift {
   to {
     background: rgba(255, 255, 255, 0.92);
     box-shadow: 0 14px 34px -16px color-mix(in srgb, var(--color-primary-deep) 40%, transparent);
-  }
-}
-
-@keyframes read-progress {
-  to {
-    transform: scaleX(1);
   }
 }
 
