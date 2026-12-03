@@ -863,6 +863,8 @@ an account another way.
 | Current user        | `GET /api/users/me`                                                                     |
 | Log out             | `POST /api/users/logout` (Payload session) **and** `POST /api/auth/logout` (Google session cookie) |
 
+Signing out of a Google session also ends every earlier session of that person (their other devices too): the session is a signed token with no server-side record, so `users.sessionsValidFrom` marks when older ones stop working.
+
 Users can only read their own account here, and only admins can change one: the site edits profiles
 through `PATCH /api/v1/me`, which validates first. Payload's own email/password login stays enabled for
 the `/admin` panel, but no public screen uses it. Google sign-in finds the account by its Google id; an
