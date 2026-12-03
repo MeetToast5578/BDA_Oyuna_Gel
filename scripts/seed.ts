@@ -20,6 +20,7 @@ import { getPayload } from 'payload'
 import config from '../payload.config'
 import { BAKU_UTC_OFFSET, SPORTS, startOfBakuDay } from '../lib/game-backend'
 import { demoPeople } from '../lib/demo-players'
+import { seedRefusal } from '../lib/seed-guard'
 
 /** Seed accounts are recognised by this email domain; that is how the wipe leaves real users alone. */
 const SEED_EMAIL_DOMAIN = 'seed.oyunagel.az'
@@ -263,8 +264,9 @@ function planGames(): PlannedGame[] {
 
 // ---------------------------------------------------------------------------- run
 
-// The seed wipes games, venues and teams; it must never reach the live site.
-if (process.env.VERCEL_ENV === 'production') throw new Error('seed: refusing to run on the production deployment')
+// The seed wipes games, venues and teams; it must never reach the live site (lib/seed-guard.ts).
+const refusal = seedRefusal(process.env)
+if (refusal) throw new Error(`seed: ${refusal}`)
 
 const payload = await getPayload({ config })
 const log = (message: string) => payload.logger.info(message)

@@ -57,7 +57,7 @@ A [Next.js](https://nextjs.org) app with [Payload CMS](https://payloadcms.com) a
 - App: [http://localhost:3000](http://localhost:3000)
 - Payload admin: [http://localhost:3000/admin](http://localhost:3000/admin)
 - Fill the database with sample venues, players and games: `npm run seed`
-- Add fresh, labelled example games without resetting data: [safe demo refresh](docs/demo-games.md). `npm run demo:refresh` previews only; `-- --apply` adds examples locally. Never use the destructive seed script against a live database.
+- Add fresh, labelled example games without resetting data: [safe demo refresh](docs/demo-games.md). `npm run demo:refresh` previews only; `-- --apply` adds examples locally. Never use the destructive seed script against a live database: it refuses to run unless the database is on your machine (or it is a Vercel preview build), and `ALLOW_SEED=1` is the explicit override for a disposable remote one.
 - Inspect storage and preview existing retention cleanup: `npm run storage:audit` and `npm run storage:cleanup`. See [storage and retention](docs/storage-and-retention.md) for safe application and cron verification.
 - The development seed uses separate sport rosters and marks its games as demos; real ratings exclude those games. See [demo player pools](docs/demo-ratings.md).
 - API reference: [docs/api.md](docs/api.md)
