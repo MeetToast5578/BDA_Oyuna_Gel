@@ -92,6 +92,31 @@ describe.skipIf(!process.env.DATABASE_URL)('games and teams access (Postgres)', 
     expect(game.status).toBe('scheduled')
   })
 
+  it('keeps a game\'s group link and phone from everyone but its host and admins when read outside /api/v1', async () => {
+    await payload.update({
+      collection: 'games',
+      id: gameId,
+      data: { groupLink: 'https://chat.whatsapp.com/AbCdEf123456', contactPhone: '+994502103456' },
+      overrideAccess: true,
+    })
+    const readAs = async (user: TestUser | undefined) => {
+      const game = await payload.findByID({ collection: 'games', id: gameId, user, overrideAccess: false })
+      return { groupLink: game.groupLink, contactPhone: game.contactPhone }
+    }
+    const stranger = await payload.create({
+      collection: 'users',
+      overrideAccess: true,
+      data: { email: `access-${suffix}-stranger@oyunagel.test`, password: 'access-test-password', fullName: 'Access stranger' },
+    })
+    googleUserIds.push(stranger.id)
+    const hidden = { groupLink: undefined, contactPhone: undefined }
+    const visible = { groupLink: 'https://chat.whatsapp.com/AbCdEf123456', contactPhone: '+994502103456' }
+    expect(await readAs(undefined)).toEqual(hidden)
+    expect(await readAs({ ...stranger, collection: 'users' })).toEqual(hidden)
+    expect(await readAs(host)).toEqual(visible)
+    expect(await readAs(admin)).toEqual(visible)
+  })
+
   it('refuses a user writing a team, and lets admins and everyone read', async () => {
     await expect(
       payload.update({ collection: 'teams', id: teamId, data: { members: [host.id] }, user: host, overrideAccess: false }),
