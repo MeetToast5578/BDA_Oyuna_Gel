@@ -1,14 +1,15 @@
 import { NextResponse } from 'next/server'
 
 import { apiError } from '@/lib/api-response'
+import { isPushEndpoint } from '@/lib/push'
 import { clientIp, isRateLimited, rateLimitedResponse } from '@/lib/rate-limit'
 import { requireUser } from '@/lib/team-routes'
 
-/** What the browser's PushSubscription serialises to; the endpoint is the push service's https URL. */
+/** What the browser's PushSubscription serialises to; the endpoint is a push service's https URL (`isPushEndpoint`). */
 function parseSubscription(body: unknown) {
   const { endpoint, keys } = (body ?? {}) as { endpoint?: unknown; keys?: { p256dh?: unknown; auth?: unknown } }
   const key = (value: unknown) => typeof value === 'string' && /^[A-Za-z0-9_-]{8,200}={0,2}$/.test(value)
-  if (typeof endpoint !== 'string' || endpoint.length > 1000 || !endpoint.startsWith('https://') || !key(keys?.p256dh) || !key(keys?.auth)) return null
+  if (typeof endpoint !== 'string' || endpoint.length > 1000 || !isPushEndpoint(endpoint) || !key(keys?.p256dh) || !key(keys?.auth)) return null
   return { endpoint, p256dh: keys?.p256dh as string, auth: keys?.auth as string }
 }
 

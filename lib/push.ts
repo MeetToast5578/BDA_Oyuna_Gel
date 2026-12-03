@@ -11,6 +11,27 @@ const vapid = () => {
   return publicKey && privateKey ? { publicKey, privateKey, subject: process.env.VAPID_SUBJECT || SITE_URL } : null
 }
 
+/**
+ * Whether this address is a push service browsers really use (Chrome, Edge and Opera via Google, Firefox,
+ * Safari, Windows). The server later POSTs to every saved address, so an address a user typed in must
+ * never be accepted: it would make the server call whatever host they chose.
+ */
+export function isPushEndpoint(value: string) {
+  try {
+    const url = new URL(value)
+    const host = url.hostname
+    return (
+      url.protocol === 'https:' &&
+      !url.username &&
+      !url.password &&
+      !url.port &&
+      (host === 'fcm.googleapis.com' || host.endsWith('.push.services.mozilla.com') || host.endsWith('.push.apple.com') || host.endsWith('.notify.windows.com'))
+    )
+  } catch {
+    return false
+  }
+}
+
 /** Phone notifications are on once both VAPID keys are set (docs/handoff.md); until then nothing is sent. */
 export const pushConfigured = () => vapid() !== null
 
@@ -30,8 +51,9 @@ export async function sendPush(payload: Payload, userIds: number[], message: Pus
       pagination: false,
       overrideAccess: true,
     })
+    // Addresses saved before the check above existed are skipped, never called.
     const results = await Promise.allSettled(
-      docs.map((device) =>
+      docs.filter((device) => isPushEndpoint(device.endpoint)).map((device) =>
         webpush
           .sendNotification({ endpoint: device.endpoint, keys: { p256dh: device.p256dh, auth: device.auth } }, JSON.stringify(message), {
             vapidDetails: keys,

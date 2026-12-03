@@ -5,7 +5,7 @@ import webpush from 'web-push'
 
 import { DELETE as unsubscribe, POST as subscribe } from '@/app/api/v1/me/push/route'
 import { listNotifications } from '@/lib/notifications'
-import { sendPush } from '@/lib/push'
+import { isPushEndpoint, sendPush } from '@/lib/push'
 import { sendReminders } from '@/lib/reminders'
 
 type Who = 'a' | 'b'
@@ -18,7 +18,7 @@ describe.skipIf(!process.env.DATABASE_URL)('push and reminders (Postgres)', () =
   const ids: Record<Who, number> = { a: 0, b: 0 }
   const tokens: Record<Who, string> = { a: '', b: '' }
   const gameIds: number[] = []
-  const endpoint = (name: string) => `https://push.example.test/${suffix}/${name}`
+  const endpoint = (name: string) => `https://fcm.googleapis.com/fcm/send/${suffix}-${name}`
   const device = (name: string) => ({ endpoint: endpoint(name), keys: { p256dh: 'BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U', auth: 'tBHItJI5svbpez7KI4CCXg' } })
   const call = async (handler: typeof subscribe, as: Who | null, body: unknown) =>
     (await handler(
@@ -59,6 +59,8 @@ describe.skipIf(!process.env.DATABASE_URL)('push and reminders (Postgres)', () =
   it('saves a device for the signed-in person, moves it if it changes hands, and only its owner removes it', async () => {
     expect((await call(subscribe, null, device('one'))).status).toBe(401)
     expect((await call(subscribe, 'a', { endpoint: 'http://insecure.test/x', keys: device('one').keys })).status).toBe(400)
+    // An https address that is not a push service would make the server call a host of the user's choosing.
+    expect((await call(subscribe, 'a', { endpoint: 'https://internal.example.test/hook', keys: device('one').keys })).status).toBe(400)
     expect((await call(subscribe, 'a', { endpoint: endpoint('one') })).status).toBe(400)
 
     expect((await call(subscribe, 'a', device('one'))).status).toBe(200)
@@ -76,7 +78,7 @@ describe.skipIf(!process.env.DATABASE_URL)('push and reminders (Postgres)', () =
     await call(subscribe, 'a', device('alive'))
     await call(subscribe, 'a', device('gone'))
     const send = vi.spyOn(webpush, 'sendNotification').mockImplementation(async (subscription) => {
-      if (subscription.endpoint.endsWith('/gone')) throw Object.assign(new Error('Gone'), { statusCode: 410 })
+      if (subscription.endpoint.endsWith('-gone')) throw Object.assign(new Error('Gone'), { statusCode: 410 })
       return { statusCode: 201, body: '', headers: {} }
     })
     const message = { title: 'Test', body: 'Body', url: '/notifications' }
@@ -128,5 +130,26 @@ describe.skipIf(!process.env.DATABASE_URL)('push and reminders (Postgres)', () =
       sql`SELECT id FROM games WHERE id IN (${later}, ${cancelled}) AND reminded_at IS NOT NULL`,
     )
     expect(claimed.rows).toEqual([])
+  })
+})
+
+describe('push endpoints', () => {
+  it('accepts the push services browsers use and nothing else', () => {
+    for (const ok of [
+      'https://fcm.googleapis.com/fcm/send/abc',
+      'https://updates.push.services.mozilla.com/wpush/v2/abc',
+      'https://web.push.apple.com/abc',
+      'https://wns2-par02p.notify.windows.com/?token=abc',
+    ]) expect(isPushEndpoint(ok), ok).toBe(true)
+    for (const bad of [
+      'http://fcm.googleapis.com/fcm/send/abc',
+      'https://fcm.googleapis.com.evil.test/x',
+      'https://evilnotify.windows.com/x',
+      'https://evil.test/fcm.googleapis.com',
+      'https://user:pass@fcm.googleapis.com/x',
+      'https://fcm.googleapis.com:8443/x',
+      'https://169.254.169.254/latest',
+      'not a url',
+    ]) expect(isPushEndpoint(bad), bad).toBe(false)
   })
 })
