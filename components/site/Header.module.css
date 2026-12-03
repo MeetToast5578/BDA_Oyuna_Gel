@@ -21,6 +21,12 @@
   translate: 0 -110%;
 }
 
+/* Keyboard focus shows the bar at once, with no slide. The browser scrolls a focused control into view, and
+   a bar still sliding down counts as off screen, so the page would jump up to look for it. */
+.header:has(:focus-visible) {
+  transition: none;
+}
+
 .nav {
   position: relative;
   display: grid;
