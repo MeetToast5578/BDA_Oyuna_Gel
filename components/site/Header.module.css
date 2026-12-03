@@ -14,9 +14,10 @@
   view-transition-name: site-header;
 }
 
-/* Slides away while scrolling down (data-hidden, set by MotionLayer) and back on the way up. Never
-   while the phone menu is open or the keyboard is inside the bar. */
-.header[data-hidden]:not(:has(:popover-open)):not(:focus-within) {
+/* Slides away while scrolling down (data-hidden, set by MotionLayer) and back on the way up, on every page.
+   Never while the phone menu is open or the keyboard is inside the bar. :focus-visible, not :focus-within:
+   a link clicked with the mouse keeps focus through the page change, and would pin the bar open on the next page. */
+.header[data-hidden]:not(:has(:popover-open)):not(:has(:focus-visible)) {
   translate: 0 -110%;
 }
 
