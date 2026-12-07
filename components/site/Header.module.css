@@ -17,7 +17,7 @@
 /* Slides away while scrolling down (data-hidden, set by MotionLayer) and back on the way up, on every page.
    Never while the phone menu is open or the keyboard is inside the bar. :focus-visible, not :focus-within:
    a link clicked with the mouse keeps focus through the page change, and would pin the bar open on the next page. */
-.header[data-hidden]:not(:has(:popover-open)):not(:has(:focus-visible)) {
+.header[data-hidden]:not(:has(dialog[open])):not(:has(:focus-visible)) {
   translate: 0 -110%;
 }
 
@@ -183,6 +183,7 @@
 .menuButton {
   position: relative;
   display: none;
+  anchor-name: --menu-button;
   align-items: center;
   justify-content: center;
   width: 40px;
@@ -246,44 +247,91 @@
   transform: rotate(-45deg);
 }
 
-/* A sheet that drops down from under the header. */
-/* A card that drops from under the pill, the same width. */
+/* A modal dialog filling the screen: it dims the page and takes every tap, and the card inside drops from under the pill. */
 .menuPanel {
   position: fixed;
-  inset: calc(var(--header-height) - 4px) var(--gutter) auto;
+  inset: 0;
   width: auto;
-  max-height: calc(100dvh - var(--header-height) - 16px);
+  height: auto;
+  max-width: none;
+  max-height: none;
   margin: 0;
-  overflow-y: auto;
-  padding: 8px 16px 18px;
-  border: 1px solid var(--color-primary-border-soft);
-  border-radius: 18px;
-  background: var(--color-surface);
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: rgba(11, 0, 58, 0.18);
   color: inherit;
-  box-shadow: 0 24px 48px -20px color-mix(in srgb, var(--color-primary-deep) 45%, transparent);
   opacity: 0;
-  transform: translateY(-8px);
   transition:
     opacity 0.2s ease,
-    transform 0.25s var(--ease-out),
     overlay 0.25s allow-discrete,
     display 0.25s allow-discrete;
 }
 
-.menuPanel:popover-open {
+.menuPanel::backdrop {
+  background: transparent;
+}
+
+.menuPanel[open] {
   opacity: 1;
+}
+
+@starting-style {
+  .menuPanel[open] {
+    opacity: 0;
+  }
+}
+
+.menuCard {
+  position: absolute;
+  inset: calc(var(--header-height) - 4px) var(--gutter) auto;
+  max-height: calc(100dvh - var(--header-height) - 16px);
+  overflow-y: auto;
+  /* Scrolling the menu must not scroll the page behind it. */
+  overscroll-behavior: contain;
+  padding: 8px 16px 18px;
+  border: 1px solid var(--color-primary-border-soft);
+  border-radius: 18px;
+  background: var(--color-surface);
+  box-shadow: 0 24px 48px -20px color-mix(in srgb, var(--color-primary-deep) 45%, transparent);
+  transform: translateY(-8px);
+  transition: transform 0.25s var(--ease-out);
+}
+
+.menuPanel[open] .menuCard {
   transform: none;
 }
 
 @starting-style {
-  .menuPanel:popover-open {
-    opacity: 0;
+  .menuPanel[open] .menuCard {
     transform: translateY(-8px);
   }
 }
 
-.menuPanel::backdrop {
-  background: rgba(11, 0, 58, 0.18);
+/* Lies exactly over the bar's own menu button, which sits dimmed and inert under the dialog: the same
+   button, turned white. The first top/right are the fallback where anchor positioning isn't supported. */
+.menuClose {
+  position: fixed;
+  top: calc(var(--header-height) / 2 - 20px);
+  right: calc(var(--gutter) + 9px);
+  position-anchor: --menu-button;
+  top: anchor(top);
+  right: anchor(right);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--color-ink);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  cursor: pointer;
+}
+
+.menuClose:hover {
+  background: color-mix(in srgb, var(--color-primary) 7%, #fff);
 }
 
 .menuLinks {
@@ -316,7 +364,7 @@
 }
 
 /* The links slide in one after another as the menu opens. */
-.menuPanel:popover-open .menuLinks > li {
+.menuPanel[open] .menuLinks > li {
   animation: menu-item-in 0.35s var(--ease-out) backwards;
   animation-delay: calc(var(--i, 0) * 30ms + 40ms);
 }
