@@ -49,6 +49,13 @@ export function MobileMenu({ children, badge }: { children: React.ReactNode; bad
           if ((event.target as Element).closest('a, button')) panel.current?.hidePopover()
         }}
       >
+        {/* The bar's button sits under the backdrop while the menu is open, so the menu carries its own. */}
+        <button type="button" className={styles.menuClose}>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
+            <path d="M5 5l14 14M19 5L5 19" />
+          </svg>
+          Bağla
+        </button>
         {children}
       </div>
     </>
