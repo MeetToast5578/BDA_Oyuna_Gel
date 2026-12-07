@@ -5,26 +5,33 @@ import { useEffect, useId, useRef, useState } from 'react'
 import styles from './Header.module.css'
 
 /**
- * The header's menu on narrow screens, where the nav links and account actions don't fit. Built on
- * the native popover, which handles focus return. Escape and clicking outside are handled here. Choosing a link
- * or an action inside it closes it, since an in-app navigation doesn't reload the page.
+ * The header's menu on narrow screens, where the nav links and account actions don't fit. A modal dialog:
+ * the page behind is inert and can't scroll (globals.css), focus stays inside and returns to the button,
+ * and Escape closes it. A tap on the dimmed area only closes it. Choosing a link or an action inside it
+ * closes it too, since an in-app navigation doesn't reload the page.
  */
 export function MobileMenu({ children, badge }: { children: React.ReactNode; badge?: React.ReactNode }) {
   const id = useId()
-  const panel = useRef<HTMLDivElement>(null)
+  const dialog = useRef<HTMLDialogElement>(null)
+  const pressedOverlay = useRef(false)
   const [open, setOpen] = useState(false)
 
   useEffect(() => {
-    const element = panel.current
+    const element = dialog.current
     if (!element) return
-    const onToggle = (event: Event) => setOpen((event as ToggleEvent).newState === 'open')
-    // popover="manual" has no Escape handling of its own.
-    const onKey = (event: KeyboardEvent) => event.key === 'Escape' && element.hidePopover()
-    element.addEventListener('toggle', onToggle)
-    document.addEventListener('keydown', onKey)
+    const close = () => element.close()
+    const onClose = () => setOpen(false)
+    // The menu is display:none from laptop width up; an open modal there would leave the page inert and unscrollable.
+    const wide = window.matchMedia('(min-width: 1024px)')
+    const onWide = () => wide.matches && close()
+    element.addEventListener('close', onClose)
+    wide.addEventListener('change', onWide)
+    // Back/forward changes the page under an open menu without any click inside it.
+    window.addEventListener('popstate', close)
     return () => {
-      element.removeEventListener('toggle', onToggle)
-      document.removeEventListener('keydown', onKey)
+      element.removeEventListener('close', onClose)
+      wide.removeEventListener('change', onWide)
+      window.removeEventListener('popstate', close)
     }
   }, [])
 
@@ -33,9 +40,12 @@ export function MobileMenu({ children, badge }: { children: React.ReactNode; bad
       <button
         type="button"
         className={styles.menuButton}
-        popoverTarget={id}
         aria-expanded={open}
         aria-controls={id}
+        onClick={() => {
+          dialog.current?.showModal()
+          setOpen(true)
+        }}
       >
         <span className="visually-hidden">{open ? 'Menyunu bağla' : 'Menyunu aç'}</span>
         <span className={styles.menuIcon} data-open={open || undefined} aria-hidden="true">
@@ -46,29 +56,34 @@ export function MobileMenu({ children, badge }: { children: React.ReactNode; bad
         {/* On phones the profile link with its count lives inside the menu, so the button carries it too. */}
         {badge}
       </button>
-      <div
-        ref={panel}
+      <dialog
+        ref={dialog}
         id={id}
-        popover="manual"
+        aria-label="Menyu"
         className={styles.menuPanel}
+        // The dialog fills the screen and its card sits inside, so the dimmed area is the dialog itself. Press and
+        // release must both land there: a text selection dragged out of the card would otherwise close the menu.
+        onPointerDown={(event) => {
+          pressedOverlay.current = event.target === dialog.current
+        }}
         onClick={(event) => {
-          // "auto" would close on pointerdown and let the click fall through to the page behind. The overlay
-          // is the panel itself, so a tap that lands on it (not on the card) only closes the menu.
-          if (event.target === panel.current || (event.target as Element).closest('a, button'))
-            panel.current?.hidePopover()
+          const onOverlay = event.target === dialog.current && pressedOverlay.current
+          if (onOverlay || (event.target as Element).closest('a, button')) dialog.current?.close()
         }}
       >
         <div className={styles.menuCard}>
-          {/* The bar's button sits under the overlay while the menu is open, so the menu carries its own. */}
-          <button type="button" className={styles.menuClose}>
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
-              <path d="M5 5l14 14M19 5L5 19" />
-            </svg>
-            Bağla
-          </button>
+          {/* Sticky: on a short screen the links scroll, the way out must not. */}
+          <div className={styles.menuTop}>
+            <button type="button" className={styles.menuClose}>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
+                <path d="M5 5l14 14M19 5L5 19" />
+              </svg>
+              Bağla
+            </button>
+          </div>
           {children}
         </div>
-      </div>
+      </dialog>
     </>
   )
 }

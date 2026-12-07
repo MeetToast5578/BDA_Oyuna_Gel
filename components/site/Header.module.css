@@ -17,7 +17,7 @@
 /* Slides away while scrolling down (data-hidden, set by MotionLayer) and back on the way up, on every page.
    Never while the phone menu is open or the keyboard is inside the bar. :focus-visible, not :focus-within:
    a link clicked with the mouse keeps focus through the page change, and would pin the bar open on the next page. */
-.header[data-hidden]:not(:has(:popover-open)):not(:has(:focus-visible)) {
+.header[data-hidden]:not(:has(dialog[open])):not(:has(:focus-visible)) {
   translate: 0 -110%;
 }
 
@@ -246,8 +246,7 @@
   transform: rotate(-45deg);
 }
 
-/* The popover is a full-screen overlay: it dims the page and takes every tap, so nothing behind it can be
-   pressed (a popover's own ::backdrop ignores the pointer). The card inside drops from under the pill. */
+/* A modal dialog filling the screen: it dims the page and takes every tap, and the card inside drops from under the pill. */
 .menuPanel {
   position: fixed;
   inset: 0;
@@ -268,12 +267,16 @@
     display 0.25s allow-discrete;
 }
 
-.menuPanel:popover-open {
+.menuPanel::backdrop {
+  background: transparent;
+}
+
+.menuPanel[open] {
   opacity: 1;
 }
 
 @starting-style {
-  .menuPanel:popover-open {
+  .menuPanel[open] {
     opacity: 0;
   }
 }
@@ -285,7 +288,7 @@
   overflow-y: auto;
   /* Scrolling the menu must not scroll the page behind it. */
   overscroll-behavior: contain;
-  padding: 8px 16px 18px;
+  padding: 0 16px 18px;
   border: 1px solid var(--color-primary-border-soft);
   border-radius: 18px;
   background: var(--color-surface);
@@ -294,25 +297,30 @@
   transition: transform 0.25s var(--ease-out);
 }
 
-.menuPanel:popover-open .menuCard {
+.menuPanel[open] .menuCard {
   transform: none;
 }
 
 @starting-style {
-  .menuPanel:popover-open .menuCard {
+  .menuPanel[open] .menuCard {
     transform: translateY(-8px);
   }
 }
 
-:global(html):has(.menuPanel:popover-open) {
-  overflow: hidden;
+.menuTop {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  justify-content: flex-end;
+  padding: 8px 0 4px;
+  background: var(--color-surface);
 }
 
 .menuClose {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 0 0 4px auto;
   padding: 0 14px;
   height: 40px;
   border: 1px solid var(--color-ink);
@@ -359,7 +367,7 @@
 }
 
 /* The links slide in one after another as the menu opens. */
-.menuPanel:popover-open .menuLinks > li {
+.menuPanel[open] .menuLinks > li {
   animation: menu-item-in 0.35s var(--ease-out) backwards;
   animation-delay: calc(var(--i, 0) * 30ms + 40ms);
 }
