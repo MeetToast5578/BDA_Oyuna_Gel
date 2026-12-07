@@ -246,49 +246,62 @@
   transform: rotate(-45deg);
 }
 
-/* A sheet that drops down from under the header. */
-/* A card that drops from under the pill, the same width. */
+/* The popover is a full-screen overlay: it dims the page and takes every tap, so nothing behind it can be
+   pressed (a popover's own ::backdrop ignores the pointer). The card inside drops from under the pill. */
 .menuPanel {
   position: fixed;
-  inset: calc(var(--header-height) - 4px) var(--gutter) auto;
+  inset: 0;
   width: auto;
-  max-height: calc(100dvh - var(--header-height) - 16px);
+  height: auto;
+  max-width: none;
+  max-height: none;
   margin: 0;
-  overflow-y: auto;
-  padding: 8px 16px 18px;
-  border: 1px solid var(--color-primary-border-soft);
-  border-radius: 18px;
-  background: var(--color-surface);
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: rgba(11, 0, 58, 0.18);
   color: inherit;
-  box-shadow: 0 24px 48px -20px color-mix(in srgb, var(--color-primary-deep) 45%, transparent);
   opacity: 0;
-  transform: translateY(-8px);
   transition:
     opacity 0.2s ease,
-    transform 0.25s var(--ease-out),
     overlay 0.25s allow-discrete,
     display 0.25s allow-discrete;
 }
 
 .menuPanel:popover-open {
   opacity: 1;
-  transform: none;
 }
 
 @starting-style {
   .menuPanel:popover-open {
     opacity: 0;
-    transform: translateY(-8px);
   }
 }
 
-.menuPanel::backdrop {
-  background: rgba(11, 0, 58, 0.18);
+.menuCard {
+  position: absolute;
+  inset: calc(var(--header-height) - 4px) var(--gutter) auto;
+  max-height: calc(100dvh - var(--header-height) - 16px);
+  overflow-y: auto;
+  /* Scrolling the menu must not scroll the page behind it. */
+  overscroll-behavior: contain;
+  padding: 8px 16px 18px;
+  border: 1px solid var(--color-primary-border-soft);
+  border-radius: 18px;
+  background: var(--color-surface);
+  box-shadow: 0 24px 48px -20px color-mix(in srgb, var(--color-primary-deep) 45%, transparent);
+  transform: translateY(-8px);
+  transition: transform 0.25s var(--ease-out);
 }
 
-/* Scrolling the menu must not scroll the page behind it. */
-.menuPanel {
-  overscroll-behavior: contain;
+.menuPanel:popover-open .menuCard {
+  transform: none;
+}
+
+@starting-style {
+  .menuPanel:popover-open .menuCard {
+    transform: translateY(-8px);
+  }
 }
 
 :global(html):has(.menuPanel:popover-open) {
