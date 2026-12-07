@@ -183,6 +183,7 @@
 .menuButton {
   position: relative;
   display: none;
+  anchor-name: --menu-button;
   align-items: center;
   justify-content: center;
   width: 40px;
@@ -307,11 +308,15 @@
   }
 }
 
-/* Lies over the bar's own menu button (placed by MobileMenu), which sits dimmed and inert under the overlay. */
+/* Lies exactly over the bar's own menu button, which sits dimmed and inert under the dialog: the same
+   button, turned white. The first top/right are the fallback where anchor positioning isn't supported. */
 .menuClose {
-  position: absolute;
-  top: var(--close-top);
-  left: var(--close-left);
+  position: fixed;
+  top: calc(var(--header-height) / 2 - 20px);
+  right: calc(var(--gutter) + 9px);
+  position-anchor: --menu-button;
+  top: anchor(top);
+  right: anchor(right);
   display: flex;
   align-items: center;
   justify-content: center;

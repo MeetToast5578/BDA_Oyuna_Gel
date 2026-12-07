@@ -1,49 +1,30 @@
 'use client'
 
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef } from 'react'
 
 import styles from './Header.module.css'
 
 /**
  * The header's menu on narrow screens, where the nav links and account actions don't fit. A modal dialog:
  * the page behind is inert and can't scroll (globals.css), focus stays inside and returns to the button,
- * and Escape closes it. The bar's button is inert too, so a white copy of it inside the dialog, laid over
- * the original, is the way out. A tap on the dimmed area only closes it. Choosing a link or an action inside it
- * closes it too, since an in-app navigation doesn't reload the page.
+ * and Escape closes it. The dialog fills the screen as the dim layer, with the card inside, so a tap
+ * outside the card lands on the dialog and only closes it. Its close button lies over the bar's own
+ * button, which is inert underneath. Choosing a link or an action closes it too.
  */
 export function MobileMenu({ children, badge }: { children: React.ReactNode; badge?: React.ReactNode }) {
   const id = useId()
   const dialog = useRef<HTMLDialogElement>(null)
-  const button = useRef<HTMLButtonElement>(null)
-  const pressedOverlay = useRef(false)
-  const placeMenu = useRef<() => void>(() => {})
-  const [open, setOpen] = useState(false)
+  const pressed = useRef<EventTarget>(null)
 
   useEffect(() => {
-    const element = dialog.current
-    if (!element) return
-    const close = () => element.close()
-    // Keeps the close button exactly over the bar's button, also after a rotation.
-    const place = () => {
-      const { top, left } = button.current!.getBoundingClientRect()
-      element.style.setProperty('--close-top', `${top}px`)
-      element.style.setProperty('--close-left', `${left}px`)
-    }
-    const onResize = () => element.open && place()
-    const onClose = () => setOpen(false)
-    // The menu is display:none from laptop width up; an open modal there would leave the page inert and unscrollable.
+    const close = () => dialog.current?.close()
+    // From laptop width up the menu is display:none; left open there, the modal would keep the page inert.
     const wide = window.matchMedia('(min-width: 1024px)')
-    const onWide = () => wide.matches && close()
-    element.addEventListener('close', onClose)
-    window.addEventListener('resize', onResize)
-    wide.addEventListener('change', onWide)
-    // Back/forward changes the page under an open menu without any click inside it.
+    wide.addEventListener('change', close)
+    // Back/forward changes the page under the menu without a click inside it.
     window.addEventListener('popstate', close)
-    placeMenu.current = place
     return () => {
-      element.removeEventListener('close', onClose)
-      window.removeEventListener('resize', onResize)
-      wide.removeEventListener('change', onWide)
+      wide.removeEventListener('change', close)
       window.removeEventListener('popstate', close)
     }
   }, [])
@@ -51,19 +32,14 @@ export function MobileMenu({ children, badge }: { children: React.ReactNode; bad
   return (
     <>
       <button
-        ref={button}
         type="button"
         className={styles.menuButton}
-        aria-expanded={open}
+        aria-haspopup="dialog"
         aria-controls={id}
-        onClick={() => {
-          placeMenu.current()
-          dialog.current?.showModal()
-          setOpen(true)
-        }}
+        onClick={() => dialog.current?.showModal()}
       >
-        <span className="visually-hidden">{open ? 'Menyunu bağla' : 'Menyunu aç'}</span>
-        <span className={styles.menuIcon} data-open={open || undefined} aria-hidden="true">
+        <span className="visually-hidden">Menyunu aç</span>
+        <span className={styles.menuIcon} aria-hidden="true">
           <span />
           <span />
           <span />
@@ -76,20 +52,22 @@ export function MobileMenu({ children, badge }: { children: React.ReactNode; bad
         id={id}
         aria-label="Menyu"
         className={styles.menuPanel}
-        // The dialog fills the screen and its card sits inside, so the dimmed area is the dialog itself. Press and
-        // release must both land there: a text selection dragged out of the card would otherwise close the menu.
         onPointerDown={(event) => {
-          pressedOverlay.current = event.target === dialog.current
+          pressed.current = event.target
         }}
         onClick={(event) => {
-          const onOverlay = event.target === dialog.current && pressedOverlay.current
-          if (onOverlay || (event.target as Element).closest('a, button')) dialog.current?.close()
+          const target = event.target as Element
+          // Press and release both on the dim layer: a text selection dragged out of the card must not close it.
+          const outside = target === event.currentTarget && pressed.current === target
+          if (outside || target.closest('a, button')) event.currentTarget.close()
         }}
       >
         <button type="button" className={styles.menuClose} aria-label="Menyunu bağla">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
-            <path d="M5 5l14 14M19 5L5 19" />
-          </svg>
+          <span className={styles.menuIcon} data-open aria-hidden="true">
+            <span />
+            <span />
+            <span />
+          </span>
         </button>
         <div className={styles.menuCard}>{children}</div>
       </dialog>
