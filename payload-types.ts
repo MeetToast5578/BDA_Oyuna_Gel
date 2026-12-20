@@ -80,6 +80,7 @@ export interface Config {
     notifications: Notification;
     'push-subscriptions': PushSubscription;
     'venue-suggestions': VenueSuggestion;
+    'card-reports': CardReport;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -100,6 +101,7 @@ export interface Config {
     notifications: NotificationsSelect<false> | NotificationsSelect<true>;
     'push-subscriptions': PushSubscriptionsSelect<false> | PushSubscriptionsSelect<true>;
     'venue-suggestions': VenueSuggestionsSelect<false> | VenueSuggestionsSelect<true>;
+    'card-reports': CardReportsSelect<false> | CardReportsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -155,6 +157,10 @@ export interface User {
    * Last-minute cancellations (left a game within 3 hours of kick-off).
    */
   lateCancellations?: number | null;
+  cardEnabled?: boolean | null;
+  cardPosition?: ('gk' | 'def' | 'mid' | 'fwd') | null;
+  cardNumber?: number | null;
+  cardArena?: (number | null) | Arena;
   sessionsValidFrom?: string | null;
   googleId?: string | null;
   updatedAt: string;
@@ -529,6 +535,21 @@ export interface VenueSuggestion {
   createdAt: string;
 }
 /**
+ * Player cards people reported. To act on one, untick "Card enabled" on the user, then mark it handled.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "card-reports".
+ */
+export interface CardReport {
+  id: number;
+  reportedUser?: (number | null) | User;
+  reporter?: (number | null) | User;
+  reason: 'name' | 'photo' | 'other';
+  status: 'pending' | 'handled';
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
@@ -603,6 +624,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'venue-suggestions';
         value: number | VenueSuggestion;
+      } | null)
+    | ({
+        relationTo: 'card-reports';
+        value: number | CardReport;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -658,6 +683,10 @@ export interface UsersSelect<T extends boolean = true> {
   profilePicture?: T;
   avatarUrl?: T;
   lateCancellations?: T;
+  cardEnabled?: T;
+  cardPosition?: T;
+  cardNumber?: T;
+  cardArena?: T;
   sessionsValidFrom?: T;
   googleId?: T;
   updatedAt?: T;
@@ -890,6 +919,18 @@ export interface VenueSuggestionsSelect<T extends boolean = true> {
   sports?: T;
   note?: T;
   submittedBy?: T;
+  status?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "card-reports_select".
+ */
+export interface CardReportsSelect<T extends boolean = true> {
+  reportedUser?: T;
+  reporter?: T;
+  reason?: T;
   status?: T;
   updatedAt?: T;
   createdAt?: T;
