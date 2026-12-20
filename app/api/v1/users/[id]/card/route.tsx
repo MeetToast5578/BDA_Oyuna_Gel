@@ -1,14 +1,15 @@
 import { ImageResponse } from 'next/og'
 import QRCode from 'qrcode'
-import sharp from 'sharp'
+import sharp, { type Sharp } from 'sharp'
 
 import { reliabilityPercent } from '@/lib/attendance'
 import { apiError } from '@/lib/api-response'
 import { getPayloadClient } from '@/lib/game-queries'
-import { CARD_FORMATS, cardLevel, isCleanName, type CardFormat } from '@/lib/player-card'
+import { CARD_FORMATS, cardLevel, isCleanName, shade, type CardFormat } from '@/lib/player-card'
 import { getPublicProfile } from '@/lib/profile-queries'
 import { clientIp, isRateLimited, rateLimitedResponse } from '@/lib/rate-limit'
 import { SITE_URL } from '@/lib/site-url'
+import { cardClubOf } from '@/lib/teams'
 
 const COLORS = {
   bronze: { from: '#8a5427', to: '#25140a', accent: '#f4c791' },
@@ -16,17 +17,13 @@ const COLORS = {
   gold: { from: '#c19520', to: '#2a1d04', accent: '#ffe69a' },
 } as const
 
-/** The photo as a PNG data URL: the renderer can't read WebP, and a 4 MB upload is far more than the card needs. */
-async function photoDataUrl(url: string | null, origin: string, height: number) {
+/** An image as a PNG data URL: the renderer can't read WebP, and an upload is far larger than the card needs. */
+async function imageDataUrl(url: string | null, origin: string, fit: (image: Sharp) => Sharp) {
   if (!url) return null
   try {
     const response = await fetch(new URL(url, origin), { signal: AbortSignal.timeout(5000) })
     if (!response.ok) return null
-    const png = await sharp(Buffer.from(await response.arrayBuffer()))
-      .rotate()
-      .resize(952, height, { fit: 'cover', position: 'attention' })
-      .png()
-      .toBuffer()
+    const png = await fit(sharp(Buffer.from(await response.arrayBuffer())).rotate()).png().toBuffer()
     return `data:image/png;base64,${png.toString('base64')}`
   } catch {
     return null
@@ -55,7 +52,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
 
     const played = profile.stats.totalPlayed
     const level = cardLevel(played)
-    const colors = COLORS[level.key]
+    // A member of a partner club gets the club's colours and logo; everyone else the colours of their level.
+    const club = await cardClubOf(await getPayloadClient(), id)
+    const colors = club ? { from: club.color, to: shade(club.color, 0.3), accent: club.accent } : COLORS[level.key]
     const footballElo = profile.elo.find((entry) => entry.sport === 'football')
     const stats = [
       { value: String(played), label: 'Oyun' },
@@ -64,11 +63,12 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       { value: String(profile.mvpVotes), label: 'MVP' },
     ]
     const photoHeight = format === 'story' ? 1010 : 470
-    const [photo, qr] = await Promise.all([
-      photoDataUrl(profile.avatarUrl, url.origin, photoHeight),
+    const [photo, logo, qr] = await Promise.all([
+      imageDataUrl(profile.avatarUrl, url.origin, (image) => image.resize(952, photoHeight, { fit: 'cover', position: 'attention' })),
+      imageDataUrl(club?.logoUrl ?? null, url.origin, (image) => image.resize({ height: 96, width: 240, fit: 'inside' })),
       QRCode.toDataURL(`${SITE_URL}/users/${profile.id}`, { margin: 1, width: 360, color: { dark: '#14102e', light: '#ffffff' } }),
     ])
-    const subline = [profile.card.position?.label, profile.card.arena].filter(Boolean).join(' · ')
+    const subline = [profile.card.position?.label, club?.name, profile.card.arena].filter(Boolean).join(' · ')
 
     return new ImageResponse(
       (
@@ -86,7 +86,13 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
         >
           <div style={{ display: 'flex', flexDirection: 'column' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <div style={{ display: 'flex', fontSize: 52 }}>OyunaGəl</div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 24 }}>
+                {logo && (
+                  // eslint-disable-next-line @next/next/no-img-element -- the card renderer draws plain <img>
+                  <img alt="" src={logo} height={96} />
+                )}
+                <div style={{ display: 'flex', fontSize: 52 }}>OyunaGəl</div>
+              </div>
               <div
                 style={{
                   display: 'flex',

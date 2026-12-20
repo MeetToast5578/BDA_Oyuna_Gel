@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { parseProfileUpdate } from '@/lib/game-backend'
-import { cardLevel, gamesToNextLevel, isCleanName, parseCardUpdate } from '@/lib/player-card'
+import { cardLevel, gamesToNextLevel, isCleanName, isHexColor, parseCardUpdate, shade } from '@/lib/player-card'
 
 describe('cardLevel', () => {
   it('goes up with played games only, at 10 and 30', () => {
@@ -59,5 +59,18 @@ describe('parseProfileUpdate with the card', () => {
 
   it('refuses a name that fails the swear-word check', () => {
     expect(parseProfileUpdate({ fullName: 'Siktir Ali' })).toMatchObject({ ok: false, code: 'INVALID_NAME' })
+  })
+})
+
+describe('club colours', () => {
+  it('accepts only #rrggbb', () => {
+    expect(['#0b5d3b', '#FFFFFF'].every(isHexColor)).toBe(true)
+    for (const value of ['0b5d3b', '#fff', '#12345g', 'red', 'url(x)', '#0b5d3b;x', null, 12]) expect(isHexColor(value), String(value)).toBe(false)
+  })
+
+  it('darkens towards black', () => {
+    expect(shade('#ffffff', 0.5)).toBe('#808080')
+    expect(shade('#0b5d3b', 1)).toBe('#0b5d3b')
+    expect(shade('#c19520', 0)).toBe('#000000')
   })
 })

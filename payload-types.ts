@@ -295,6 +295,18 @@ export interface Team {
    */
   captain?: (number | null) | User;
   /**
+   * Card colour, e.g. #0b5d3b. Dark enough for white text. Leave empty for the normal Bronze/Silver/Gold card.
+   */
+  cardColor?: string | null;
+  /**
+   * Card accent colour for the level badge and small text. White when empty.
+   */
+  cardAccent?: string | null;
+  /**
+   * Club logo on the card; a PNG with a transparent background looks best.
+   */
+  cardLogo?: (number | null) | Media;
+  /**
    * Secret code in the invite link. Shown to the captain by the club endpoint, and here to admins only.
    */
   inviteCode?: string | null;
@@ -803,6 +815,9 @@ export interface TeamsSelect<T extends boolean = true> {
   sport?: T;
   members?: T;
   captain?: T;
+  cardColor?: T;
+  cardAccent?: T;
+  cardLogo?: T;
   inviteCode?: T;
   updatedAt?: T;
   createdAt?: T;

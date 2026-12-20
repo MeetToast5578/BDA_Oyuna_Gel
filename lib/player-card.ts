@@ -113,3 +113,15 @@ export function parseCardUpdate(data: Record<string, unknown>): Parsed {
   }
   return { ok: true, value }
 }
+
+/** A `#rrggbb` colour, the only form a club's card colours are stored and drawn in. */
+export const isHexColor = (value: unknown): value is string => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value)
+
+/** A hex colour moved towards black: 1 leaves it, 0 is black. */
+export function shade(hex: string, factor: number) {
+  const channel = (start: number) =>
+    Math.round(parseInt(hex.slice(start, start + 2), 16) * factor)
+      .toString(16)
+      .padStart(2, '0')
+  return `#${channel(1)}${channel(3)}${channel(5)}`
+}
