@@ -11,6 +11,7 @@ import section from '@/components/games/GamesSection.module.css'
 import { PublicProfileSkeleton } from '@/components/games/skeletons'
 import styles from '@/components/profile/Profile.module.css'
 import { ProfileIdentity } from '@/components/profile/ProfileIdentity'
+import { ReportCard } from '@/components/profile/ReportCard'
 import { EloPanel } from '@/components/profile/EloPanel'
 import { GameHistory } from '@/components/profile/GameHistory'
 import { RecordPanel } from '@/components/profile/RecordPanel'
@@ -96,6 +97,20 @@ async function PublicProfileContent({ params }: Props) {
           emptyText={`${profile.firstName} hələ heç bir oyunda iştirak etməyib.`}
         />
       </div>
+
+      {profile.card && (
+        <section className="fade" aria-label="Oyunçu kartı">
+          {/* eslint-disable-next-line @next/next/no-img-element -- a generated PNG, never resized by next/image */}
+          <img
+            src={`/api/v1/users/${profile.id}/card`}
+            alt={`${profile.fullName} — OyunaGəl oyunçu kartı`}
+            width={1080}
+            height={1350}
+            style={{ width: '100%', maxWidth: 360, height: 'auto', borderRadius: 16 }}
+          />
+          <ReportCard userId={profile.id} />
+        </section>
+      )}
 
       <RecordPanel record={profile.record} clubs={profile.clubs} emptyClubs={`${profile.firstName} heç bir komandada deyil.`} />
       <EloPanel elo={profile.elo} emptyText={`${profile.firstName} hələ təsdiqlənmiş hesabı olan oyun oynamayıb.`} />

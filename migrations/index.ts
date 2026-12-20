@@ -20,6 +20,9 @@ import * as migration_20261115_195043_demo_games from './20261115_195043_demo_ga
 import * as migration_20261127_213649_reliability from './20261127_213649_reliability';
 import * as migration_20261127_214025_partner_venues from './20261127_214025_partner_venues';
 import * as migration_20261203_121247_sessions_valid_from from './20261203_121247_sessions_valid_from';
+import * as migration_20261220_100940_player_card from './20261220_100940_player_card';
+import * as migration_20261220_102000_mvp_votes from './20261220_102000_mvp_votes';
+import * as migration_20261220_113132_club_cards from './20261220_113132_club_cards';
 
 export const migrations = [
   {
@@ -130,6 +133,21 @@ export const migrations = [
   {
     up: migration_20261203_121247_sessions_valid_from.up,
     down: migration_20261203_121247_sessions_valid_from.down,
-    name: '20261203_121247_sessions_valid_from'
+    name: '20261203_121247_sessions_valid_from',
+  },
+  {
+    up: migration_20261220_100940_player_card.up,
+    down: migration_20261220_100940_player_card.down,
+    name: '20261220_100940_player_card',
+  },
+  {
+    up: migration_20261220_102000_mvp_votes.up,
+    down: migration_20261220_102000_mvp_votes.down,
+    name: '20261220_102000_mvp_votes',
+  },
+  {
+    up: migration_20261220_113132_club_cards.up,
+    down: migration_20261220_113132_club_cards.down,
+    name: '20261220_113132_club_cards'
   },
 ];

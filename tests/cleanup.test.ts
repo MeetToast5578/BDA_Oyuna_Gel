@@ -158,6 +158,25 @@ describe.skipIf(!process.env.DATABASE_URL)('daily cleanup (Postgres)', () => {
 
     const notices = await db.execute<{ game_title: string }>(sql`SELECT game_title FROM notifications WHERE user_id = ${userId}`)
     expect(notices.rows.map((row) => row.game_title)).toEqual(['unread-old'])
-    expect(Object.values(await cleanUpOldData(db))).toEqual([0, 0, 0, 0, 0, 0, 0])
+    expect(Object.values(await cleanUpOldData(db))).toEqual([0, 0, 0, 0, 0, 0, 0, 0])
+  })
+
+  it('removes votes left without a game or a player, and keeps the rest', async () => {
+    const insert = async (gameId: number | null) =>
+      Number(
+        (
+          await db.execute<{ id: number }>(sql`
+            INSERT INTO mvp_votes (game_id, voter_id, candidate_id, updated_at, created_at)
+            VALUES (${gameId}, ${userId}, ${userId}, now(), now()) RETURNING id`)
+        ).rows[0].id,
+      )
+    const orphan = await insert(null)
+    const kept = await insert(games.recent)
+
+    expect((await cleanUpOldData(db)).orphanVotes).toBeGreaterThanOrEqual(1)
+    const left = await db.execute<{ id: number }>(sql`SELECT id FROM mvp_votes WHERE id IN (${orphan}, ${kept})`)
+    expect(left.rows.map((row) => Number(row.id))).toEqual([kept])
+
+    await db.execute(sql`DELETE FROM mvp_votes WHERE id = ${kept}`)
   })
 })

@@ -2,6 +2,7 @@
 // frontend can't drift from the backend. Type-only imports: nothing server-side reaches the client bundle.
 import type { AvailabilityStatus, countOpenGamesBySport, normalizeVenue, toGameCard } from '@/lib/game-backend'
 import type { findGames, getFeaturedGames, getGameDetail, getGamePlayers } from '@/lib/game-queries'
+import type { CardUpdate } from '@/lib/player-card'
 import type { findMyGames, getMyProfile, getPublicProfile } from '@/lib/profile-queries'
 
 export type { AvailabilityStatus }
@@ -48,7 +49,7 @@ export type PublicProfile = NonNullable<Awaited<ReturnType<typeof getPublicProfi
 export type MyGamesResponse = Awaited<ReturnType<typeof findMyGames>>
 export type PlayedBySport = MyProfile['stats']['playedBySport'][number]
 
-export type ProfileUpdateRequest = {
+export type ProfileUpdateRequest = CardUpdate & {
   fullName?: string
   phone?: string | null
   profilePictureId?: number | null

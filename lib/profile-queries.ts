@@ -17,6 +17,8 @@ import {
   type ProfileUpdate,
 } from '@/lib/game-backend'
 import { getPayloadClient } from '@/lib/game-queries'
+import { mvpVotesFor } from '@/lib/mvp'
+import { positionOf } from '@/lib/player-card'
 import { promoteWaiting } from '@/lib/join-game'
 import type { Promotions } from '@/lib/promotions'
 import { playerRecords } from '@/lib/records'
@@ -278,6 +280,13 @@ export async function getMyProfile(userId: number, now = new Date()) {
     phoneNumber: user.phoneNumber ?? null,
     /** Accounts from before the setting existed have no value, which means on. */
     emailNotifications: user.emailNotifications !== false,
+    /** The player-card settings as the owner set them, off until switched on. */
+    card: {
+      enabled: user.cardEnabled === true,
+      position: positionOf(user.cardPosition)?.value ?? null,
+      number: user.cardNumber ?? null,
+      arenaId: relationId(user.cardArena),
+    },
     avatarUrl: userAvatarUrl(user),
     memberSince: user.createdAt,
     memberSinceLabel: formatBakuMonthYear(user.createdAt),
@@ -402,6 +411,11 @@ export async function updateMyProfile(userId: number, update: ProfileUpdate): Pr
     }
   }
 
+  if (update.cardArenaId != null) {
+    const { totalDocs } = await payload.count({ collection: 'arenas', where: { id: { equals: update.cardArenaId } }, overrideAccess: true })
+    if (totalDocs === 0) return { ok: false, code: 'ARENA_NOT_FOUND', message: 'Meydança tapılmadı.' }
+  }
+
   if (update.phone && (await phoneTakenByOther(payload, update.phone, userId))) {
     return { ok: false, code: 'PHONE_TAKEN', message: 'Bu nömrə başqa hesabda istifadə olunur.' }
   }
@@ -415,6 +429,10 @@ export async function updateMyProfile(userId: number, update: ProfileUpdate): Pr
       ...(update.phone !== undefined ? { phoneNumber: update.phone } : {}),
       ...(update.profilePictureId !== undefined ? { profilePicture: update.profilePictureId } : {}),
       ...(update.emailNotifications !== undefined ? { emailNotifications: update.emailNotifications } : {}),
+      ...(update.cardEnabled !== undefined ? { cardEnabled: update.cardEnabled } : {}),
+      ...(update.cardPosition !== undefined ? { cardPosition: update.cardPosition } : {}),
+      ...(update.cardNumber !== undefined ? { cardNumber: update.cardNumber } : {}),
+      ...(update.cardArenaId !== undefined ? { cardArena: update.cardArenaId } : {}),
     },
   })
   // The host's name and picture are shown on every card they host.
@@ -543,11 +561,11 @@ export async function deleteMyAccount(userId: number) {
 export async function getPublicProfile(userId: number, now = new Date()) {
   const payload = await getPayloadClient()
   // All three need only the id, so they go out together rather than the games waiting on the user.
-  const [user, hosting, hostedPast, results, attended, played, { counts, bySport }, byMonth] = await Promise.all([
+  const [user, hosting, hostedPast, results, attended, played, { counts, bySport }, byMonth, mvpVotes] = await Promise.all([
     payload.findByID({
       collection: 'users',
       id: userId,
-      select: { fullName: true, profilePicture: true, avatarUrl: true, createdAt: true },
+      select: { fullName: true, profilePicture: true, avatarUrl: true, createdAt: true, cardEnabled: true, cardPosition: true, cardNumber: true, cardArena: true },
       depth: 1,
       overrideAccess: true,
       disableErrors: true,
@@ -572,6 +590,7 @@ export async function getPublicProfile(userId: number, now = new Date()) {
     playedHistory(payload, userId, now),
     gameCounts(payload, userId, now),
     monthlyPlayed(payload, userId, now),
+    mvpVotesFor((payload.db as unknown as PostgresAdapter).drizzle, userId),
   ])
   if (!user) return null
 
@@ -584,7 +603,17 @@ export async function getPublicProfile(userId: number, now = new Date()) {
     avatarUrl: userAvatarUrl(user),
     memberSince: user.createdAt,
     memberSinceLabel: formatBakuMonthYear(user.createdAt),
+    /** What the owner chose to show on their player card; null while the card is off. */
+    card: user.cardEnabled
+      ? {
+          position: positionOf(user.cardPosition),
+          number: user.cardNumber ?? null,
+          arena: typeof user.cardArena === 'object' && user.cardArena ? user.cardArena.name : null,
+        }
+      : null,
     counts: { hostingUpcoming: hosting.totalDocs, hostedPast: hostedPast.totalDocs },
+    /** Votes for this player as best of a game, from the players of those games. */
+    mvpVotes,
     reliability: attended,
     /** The same charts as "Profilim": games per sport and in each of the last six months. */
     stats: {

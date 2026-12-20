@@ -4,8 +4,9 @@ import { sql, type PostgresAdapter } from '@payloadcms/db-postgres'
 import type { Payload } from 'payload'
 
 import { invalidateGamesCache } from '@/lib/cache-tags'
-import { formatBakuShortDate, formatBakuTime, SPORT_META, toPlayer } from '@/lib/game-backend'
+import { formatBakuShortDate, formatBakuTime, mediaUrl, SPORT_META, toPlayer } from '@/lib/game-backend'
 import { readSides, type Db } from '@/lib/join-game'
+import { isHexColor } from '@/lib/player-card'
 import { recentTeamResults, teamRecords } from '@/lib/records'
 import { afterMemberLeaves, compareStandings, otherSide, summarize, type WinLossRecord } from '@/lib/team-logic'
 
@@ -192,6 +193,25 @@ export async function userClubs(payload: Payload, userId: number) {
     ORDER BY t.name, t.id
   `)
   return rows.map((row) => ({ id: String(row.id), name: row.name, sport: row.sport, sportLabel: SPORT_META[row.sport]?.label ?? row.sport }))
+}
+
+/**
+ * The club whose colours and logo go on this player's card: the first club they are in (by name) that an
+ * admin gave a card colour, or null. shortcut: one club only; add a choice if players meet two branded clubs.
+ */
+export async function cardClubOf(payload: Payload, userId: number) {
+  const { rows } = await drizzle(payload).execute<{ name: string; short_name: string | null; card_color: string; card_accent: string | null; logo_url: string | null }>(sql`
+    SELECT t.name, t.short_name, t.card_color, t.card_accent, m.url AS logo_url FROM teams t
+    JOIN teams_rels r ON r.parent_id = t.id AND r.path = 'members'
+    LEFT JOIN media m ON m.id = t.card_logo_id
+    WHERE r.users_id = ${userId} AND t.card_color IS NOT NULL
+    ORDER BY t.name, t.id
+    LIMIT 1
+  `)
+  const row = rows[0]
+  return row && isHexColor(row.card_color)
+    ? { name: row.short_name?.trim() || row.name, color: row.card_color, accent: isHexColor(row.card_accent) ? row.card_accent : '#ffffff', logoUrl: mediaUrl(row.logo_url) }
+    : null
 }
 
 export type DeclineErrorCode = 'GAME_NOT_FOUND' | 'GAME_STARTED' | 'NO_OPPONENT_CLUB' | 'NOT_CAPTAIN'

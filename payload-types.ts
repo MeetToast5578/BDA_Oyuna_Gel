@@ -80,6 +80,8 @@ export interface Config {
     notifications: Notification;
     'push-subscriptions': PushSubscription;
     'venue-suggestions': VenueSuggestion;
+    'card-reports': CardReport;
+    'mvp-votes': MvpVote;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -100,6 +102,8 @@ export interface Config {
     notifications: NotificationsSelect<false> | NotificationsSelect<true>;
     'push-subscriptions': PushSubscriptionsSelect<false> | PushSubscriptionsSelect<true>;
     'venue-suggestions': VenueSuggestionsSelect<false> | VenueSuggestionsSelect<true>;
+    'card-reports': CardReportsSelect<false> | CardReportsSelect<true>;
+    'mvp-votes': MvpVotesSelect<false> | MvpVotesSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -155,6 +159,10 @@ export interface User {
    * Last-minute cancellations (left a game within 3 hours of kick-off).
    */
   lateCancellations?: number | null;
+  cardEnabled?: boolean | null;
+  cardPosition?: ('gk' | 'def' | 'mid' | 'fwd') | null;
+  cardNumber?: number | null;
+  cardArena?: (number | null) | Arena;
   sessionsValidFrom?: string | null;
   googleId?: string | null;
   updatedAt: string;
@@ -286,6 +294,18 @@ export interface Team {
    * Empty once the last member leaves; the club stays so its old games keep their record.
    */
   captain?: (number | null) | User;
+  /**
+   * Card colour, e.g. #0b5d3b. Dark enough for white text. Leave empty for the normal Bronze/Silver/Gold card.
+   */
+  cardColor?: string | null;
+  /**
+   * Card accent colour for the level badge and small text. White when empty.
+   */
+  cardAccent?: string | null;
+  /**
+   * Club logo on the card; a PNG with a transparent background looks best.
+   */
+  cardLogo?: (number | null) | Media;
   /**
    * Secret code in the invite link. Shown to the captain by the club endpoint, and here to admins only.
    */
@@ -529,6 +549,35 @@ export interface VenueSuggestion {
   createdAt: string;
 }
 /**
+ * Player cards people reported. To act on one, untick "Card enabled" on the user, then mark it handled.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "card-reports".
+ */
+export interface CardReport {
+  id: number;
+  reportedUser?: (number | null) | User;
+  reporter?: (number | null) | User;
+  reason: 'name' | 'photo' | 'other';
+  status: 'pending' | 'handled';
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Players’ votes for the best player of a game. Created by the vote endpoint.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "mvp-votes".
+ */
+export interface MvpVote {
+  id: number;
+  game?: (number | null) | Game;
+  voter?: (number | null) | User;
+  candidate?: (number | null) | User;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
@@ -603,6 +652,14 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'venue-suggestions';
         value: number | VenueSuggestion;
+      } | null)
+    | ({
+        relationTo: 'card-reports';
+        value: number | CardReport;
+      } | null)
+    | ({
+        relationTo: 'mvp-votes';
+        value: number | MvpVote;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -658,6 +715,10 @@ export interface UsersSelect<T extends boolean = true> {
   profilePicture?: T;
   avatarUrl?: T;
   lateCancellations?: T;
+  cardEnabled?: T;
+  cardPosition?: T;
+  cardNumber?: T;
+  cardArena?: T;
   sessionsValidFrom?: T;
   googleId?: T;
   updatedAt?: T;
@@ -754,6 +815,9 @@ export interface TeamsSelect<T extends boolean = true> {
   sport?: T;
   members?: T;
   captain?: T;
+  cardColor?: T;
+  cardAccent?: T;
+  cardLogo?: T;
   inviteCode?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -891,6 +955,29 @@ export interface VenueSuggestionsSelect<T extends boolean = true> {
   note?: T;
   submittedBy?: T;
   status?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "card-reports_select".
+ */
+export interface CardReportsSelect<T extends boolean = true> {
+  reportedUser?: T;
+  reporter?: T;
+  reason?: T;
+  status?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "mvp-votes_select".
+ */
+export interface MvpVotesSelect<T extends boolean = true> {
+  game?: T;
+  voter?: T;
+  candidate?: T;
   updatedAt?: T;
   createdAt?: T;
 }

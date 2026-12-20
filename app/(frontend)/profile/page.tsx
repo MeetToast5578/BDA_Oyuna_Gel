@@ -12,6 +12,7 @@ import { EmailNotifications } from '@/components/profile/EmailNotifications'
 import { PushNotifications } from '@/components/profile/PushNotifications'
 import { EditProfile, EditProfileButton } from '@/components/profile/EditProfile'
 import styles from '@/components/profile/Profile.module.css'
+import { PlayerCardPanel } from '@/components/profile/PlayerCardPanel'
 import { PendingInvites } from '@/components/profile/PendingInvites'
 import { WaitlistPanel } from '@/components/profile/WaitlistPanel'
 import { ProfileGames } from '@/components/profile/ProfileGames'
@@ -66,11 +67,17 @@ async function ProfileContent({ searchParams }: { searchParams: SearchParams }) 
   // proxy.ts already sends visitors without a session cookie to /login; this catches an expired one.
   if (!user) redirect(loginHref(`/profile${profileTabsQuery(tabs)}`))
 
-  const [profile, list, invites, waitlist] = await Promise.all([
+  const [profile, list, invites, waitlist, venues] = await Promise.all([
     getMyProfile(user.id),
     findMyGames(user.id, { ...tabs, page: 1, limit: PAGE_SIZE }),
     getPayloadClient().then((payload) => myInvites(payload, user.id)),
     getPayloadClient().then((payload) => myWaitlist(payload, user.id)),
+    // The favourite-pitch picker on the player card. shortcut: the first 200 venues by name; page or search it past that.
+    getPayloadClient().then(async (payload) =>
+      (await payload.find({ collection: 'arenas', select: { name: true }, sort: 'name', limit: 200, depth: 0, overrideAccess: true })).docs.map(
+        (arena) => ({ id: arena.id, name: arena.name }),
+      ),
+    ),
   ])
   // A session that outlived its account (deleted elsewhere) is as good as signed out.
   if (!profile) redirect(loginHref('/profile'))
@@ -118,6 +125,8 @@ async function ProfileContent({ searchParams }: { searchParams: SearchParams }) 
           emptyText="Hələ heç bir oyunda iştirak etməmisiniz."
         />
       </div>
+
+      <PlayerCardPanel userId={profile.id} card={profile.card} venues={venues} played={profile.stats.totalPlayed} />
 
       <PendingInvites invites={invites} />
       <WaitlistPanel waitlist={waitlist} />
