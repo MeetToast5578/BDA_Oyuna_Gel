@@ -81,6 +81,7 @@ export interface Config {
     'push-subscriptions': PushSubscription;
     'venue-suggestions': VenueSuggestion;
     'card-reports': CardReport;
+    'mvp-votes': MvpVote;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -102,6 +103,7 @@ export interface Config {
     'push-subscriptions': PushSubscriptionsSelect<false> | PushSubscriptionsSelect<true>;
     'venue-suggestions': VenueSuggestionsSelect<false> | VenueSuggestionsSelect<true>;
     'card-reports': CardReportsSelect<false> | CardReportsSelect<true>;
+    'mvp-votes': MvpVotesSelect<false> | MvpVotesSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -550,6 +552,20 @@ export interface CardReport {
   createdAt: string;
 }
 /**
+ * Players’ votes for the best player of a game. Created by the vote endpoint.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "mvp-votes".
+ */
+export interface MvpVote {
+  id: number;
+  game?: (number | null) | Game;
+  voter?: (number | null) | User;
+  candidate?: (number | null) | User;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
@@ -628,6 +644,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'card-reports';
         value: number | CardReport;
+      } | null)
+    | ({
+        relationTo: 'mvp-votes';
+        value: number | MvpVote;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -932,6 +952,17 @@ export interface CardReportsSelect<T extends boolean = true> {
   reporter?: T;
   reason?: T;
   status?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "mvp-votes_select".
+ */
+export interface MvpVotesSelect<T extends boolean = true> {
+  game?: T;
+  voter?: T;
+  candidate?: T;
   updatedAt?: T;
   createdAt?: T;
 }

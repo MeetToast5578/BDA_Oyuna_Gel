@@ -17,6 +17,7 @@ import {
   type ProfileUpdate,
 } from '@/lib/game-backend'
 import { getPayloadClient } from '@/lib/game-queries'
+import { mvpVotesFor } from '@/lib/mvp'
 import { positionOf } from '@/lib/player-card'
 import { promoteWaiting } from '@/lib/join-game'
 import type { Promotions } from '@/lib/promotions'
@@ -560,7 +561,7 @@ export async function deleteMyAccount(userId: number) {
 export async function getPublicProfile(userId: number, now = new Date()) {
   const payload = await getPayloadClient()
   // All three need only the id, so they go out together rather than the games waiting on the user.
-  const [user, hosting, hostedPast, results, attended, played, { counts, bySport }, byMonth] = await Promise.all([
+  const [user, hosting, hostedPast, results, attended, played, { counts, bySport }, byMonth, mvpVotes] = await Promise.all([
     payload.findByID({
       collection: 'users',
       id: userId,
@@ -589,6 +590,7 @@ export async function getPublicProfile(userId: number, now = new Date()) {
     playedHistory(payload, userId, now),
     gameCounts(payload, userId, now),
     monthlyPlayed(payload, userId, now),
+    mvpVotesFor((payload.db as unknown as PostgresAdapter).drizzle, userId),
   ])
   if (!user) return null
 
@@ -610,6 +612,8 @@ export async function getPublicProfile(userId: number, now = new Date()) {
         }
       : null,
     counts: { hostingUpcoming: hosting.totalDocs, hostedPast: hostedPast.totalDocs },
+    /** Votes for this player as best of a game, from the players of those games. */
+    mvpVotes,
     reliability: attended,
     /** The same charts as "Profilim": games per sport and in each of the last six months. */
     stats: {

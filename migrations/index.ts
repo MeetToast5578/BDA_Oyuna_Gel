@@ -21,6 +21,7 @@ import * as migration_20261127_213649_reliability from './20261127_213649_reliab
 import * as migration_20261127_214025_partner_venues from './20261127_214025_partner_venues';
 import * as migration_20261203_121247_sessions_valid_from from './20261203_121247_sessions_valid_from';
 import * as migration_20261220_100940_player_card from './20261220_100940_player_card';
+import * as migration_20261220_102000_mvp_votes from './20261220_102000_mvp_votes';
 
 export const migrations = [
   {
@@ -136,6 +137,11 @@ export const migrations = [
   {
     up: migration_20261220_100940_player_card.up,
     down: migration_20261220_100940_player_card.down,
-    name: '20261220_100940_player_card'
+    name: '20261220_100940_player_card',
+  },
+  {
+    up: migration_20261220_102000_mvp_votes.up,
+    down: migration_20261220_102000_mvp_votes.down,
+    name: '20261220_102000_mvp_votes'
   },
 ];

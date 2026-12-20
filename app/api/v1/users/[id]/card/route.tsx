@@ -36,7 +36,7 @@ async function photoDataUrl(url: string | null, origin: string, height: number) 
 /**
  * The player's card as an Instagram image: `?format=post` (1080×1350, the default) or `story`
  * (1080×1920); `&download=1` saves it as a file. Only for players who switched their card on, and
- * only the figures the platform itself computes (games, attendance, rating) next to what they chose.
+ * only the figures the platform itself computes (games, attendance, rating, MVP votes) next to what they chose.
  */
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const id = Number((await params).id)
@@ -61,6 +61,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       { value: String(played), label: 'Oyun' },
       { value: profile.reliability ? `${reliabilityPercent(profile.reliability)}%` : '—', label: 'İştirak' },
       { value: footballElo ? String(footballElo.rating) : '—', label: 'Reytinq' },
+      { value: String(profile.mvpVotes), label: 'MVP' },
     ]
     const photoHeight = format === 'story' ? 1010 : 470
     const [photo, qr] = await Promise.all([
@@ -143,7 +144,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column' }}>
-            <div style={{ display: 'flex', gap: 20 }}>
+            <div style={{ display: 'flex', gap: 16 }}>
               {stats.map((stat) => (
                 <div
                   key={stat.label}
@@ -153,11 +154,12 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
                     alignItems: 'center',
                     flex: 1,
                     padding: '24px 0',
+                    gap: 0,
                     borderRadius: 32,
                     background: 'rgba(0,0,0,0.3)',
                   }}
                 >
-                  <div style={{ display: 'flex', fontSize: 66 }}>{stat.value}</div>
+                  <div style={{ display: 'flex', fontSize: 60 }}>{stat.value}</div>
                   <div style={{ display: 'flex', fontSize: 28, color: colors.accent }}>{stat.label}</div>
                 </div>
               ))}

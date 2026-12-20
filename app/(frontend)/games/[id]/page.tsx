@@ -12,6 +12,7 @@ import styles from '@/components/games/GameDetail.module.css'
 import { JoinPanel } from '@/components/games/JoinPanel'
 import { KickoffRing } from '@/components/games/KickoffRing'
 import { PlayersButton } from '@/components/games/PlayersButton'
+import { MvpVote } from '@/components/games/MvpVote'
 import { ResultPanel } from '@/components/games/ResultPanel'
 import { ShareButton } from '@/components/games/ShareButton'
 import { GameDetailSkeleton } from '@/components/games/skeletons'
@@ -21,6 +22,7 @@ import { googleCalendarUrl } from '@/lib/calendar'
 import { isUpcoming, matchupLabel, shareText } from '@/lib/game-backend'
 import { getGameDetail, getPayloadClient } from '@/lib/game-queries'
 import { listGameInvites } from '@/lib/invites'
+import { getMvpBallot } from '@/lib/mvp'
 import { formatPhone } from '@/lib/phone'
 import { loginHref } from '@/lib/safe-redirect'
 import { getCurrentUser } from '@/lib/session'
@@ -98,6 +100,8 @@ async function GameDetailContent({ params, searchParams }: Props) {
   // Only the host sees who has been invited, and only while the game can still be joined.
   const invites = game.viewer.isHost && upcoming ? await listGameInvites(await getPayloadClient(), Number(game.id)) : null
   const googleCalendar = googleCalendarUrl(game, gameUrl)
+  // Players of a game that has started pick its best player; the ballot says whether voting is still open.
+  const mvp = user && !upcoming && (game.viewer.joined || game.viewer.isHost) ? await getMvpBallot(await getPayloadClient(), Number(game.id), user.id) : null
 
   return (
     <div className={`${styles.layout} sport-page fade`} data-sport={game.sport}>
@@ -260,6 +264,8 @@ async function GameDetailContent({ params, searchParams }: Props) {
 
         {/* The score of a game that is over: entered by the host, confirmed from the other side. */}
         {(game.status === 'finished' || game.result) && <ResultPanel game={game} />}
+
+        {mvp?.open && <MvpVote gameId={game.id} initial={mvp} />}
 
         {upcoming && (
           <section className={styles.panel} aria-label="Paylaş">

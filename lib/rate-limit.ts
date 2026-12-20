@@ -17,6 +17,8 @@ export const RATE_LIMITS = {
   // Turning phone notifications on: a handful of devices, not a list of endpoints to send to.
   pushSubscribe: { limit: 10, windowSeconds: 60 * 60 },
   suggestVenue: { limit: 5, windowSeconds: 24 * 60 * 60 },
+  // Choosing, and changing a choice, among a game's players.
+  mvpVote: { limit: 30, windowSeconds: 60 * 60 },
   reportCard: { limit: 10, windowSeconds: 24 * 60 * 60 },
   // Each render is a server-side image; the CDN absorbs repeat views, this stops a loop over ids.
   cardImage: { limit: 60, windowSeconds: 60 },
