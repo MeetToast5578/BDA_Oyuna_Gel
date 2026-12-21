@@ -35,7 +35,8 @@ export function PlayerCardPanel({
   const [arenaId, setArenaId] = useState(card.arenaId?.toString() ?? '')
   const [pending, setPending] = useState(false)
   const [status, setStatus] = useState('')
-  const [version, setVersion] = useState(() => Date.now())
+  // Bumped after a save so the preview reloads; 0 on first render keeps server and client HTML equal.
+  const [version, setVersion] = useState(0)
   const [savedOn, setSavedOn] = useState(card.enabled)
 
   const level = cardLevel(played)
@@ -64,11 +65,11 @@ export function PlayerCardPanel({
   }
 
   return (
-    <section className="fade" aria-labelledby={`${id}-title`}>
-      <h2 id={`${id}-title`} className="visually-hidden">
+    <section className={`${detail.panel} fade`} aria-labelledby={`${id}-title`}>
+      <h2 id={`${id}-title`} className={detail.panelLabel}>
         Oyunçu kartım
       </h2>
-      <div className={`${detail.panel} ${styles.panel}`}>
+      <div className={styles.panel}>
         <div className={styles.form}>
           <label className={form.check}>
             <input type="checkbox" checked={enabled} onChange={(event) => setEnabled(event.target.checked)} />

@@ -45,3 +45,8 @@
   line-height: 20px;
   color: var(--color-text);
 }
+
+/* The status line stays in the page for screen readers, but takes no room until it says something. */
+.note:empty {
+  margin-top: 0;
+}

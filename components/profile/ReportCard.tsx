@@ -27,7 +27,7 @@ export function ReportCard({ userId }: { userId: string }) {
 
   return (
     <div className={styles.report}>
-      <select className={`${form.input} ${form.inputCompact}`} style={{ width: 'auto' }} value={reason} onChange={(event) => setReason(event.target.value)} aria-label="Şikayətin səbəbi">
+      <select className={`${form.input} ${form.inputCompact} ${styles.reportReason}`} value={reason} onChange={(event) => setReason(event.target.value)} aria-label="Şikayətin səbəbi">
         <option value="name">Uyğun olmayan ad</option>
         <option value="photo">Uyğun olmayan şəkil</option>
         <option value="other">Digər</option>
