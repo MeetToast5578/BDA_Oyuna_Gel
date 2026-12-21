@@ -13,6 +13,7 @@
  *
  * Preview deploys with SEED_SAMPLE_DATA=1 (set only for preview branches in Vercel) run it with
  * `--if-empty`, which seeds only a database without games, so later deploys keep what testers made.
+ * Adding SEED_RESET=1 to that project for one deploy reseeds anyway (old sample games all in the past).
  */
 import { randomBytes } from 'node:crypto'
 import { getPayload } from 'payload'
@@ -271,7 +272,8 @@ if (refusal) throw new Error(`seed: ${refusal}`)
 const payload = await getPayload({ config })
 const log = (message: string) => payload.logger.info(message)
 
-if (process.argv.includes('--if-empty')) {
+// SEED_RESET=1 (set by hand on one Vercel project, then removed) reseeds a preview database whose sample games went stale.
+if (process.argv.includes('--if-empty') && process.env.SEED_RESET !== '1') {
   const existing = await payload.db.pool.query('SELECT 1 FROM games LIMIT 1')
   if (existing.rowCount) {
     log('Games already exist; leaving the database as it is (--if-empty).')
