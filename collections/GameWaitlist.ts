@@ -1,6 +1,6 @@
 import type { CollectionConfig } from 'payload'
 
-import { isAdmin } from './access'
+import { isAdmin, isAdminField } from './access'
 
 /**
  * People waiting for a spot in a full game, in the order they signed up. When a spot comes back the
@@ -34,7 +34,17 @@ export const GameWaitlist: CollectionConfig = {
       type: 'text',
       required: true,
       access: { read: ({ req }) => (req.user as { role?: string } | undefined)?.role === 'admin' },
-      admin: { description: 'Number given when signing up for the list. Visible to admins only.' },
+      admin: { description: 'Number given when signing up for the list. Visible to admins only; the host sees it once the person has a spot.' },
+    },
+    {
+      name: 'phoneShared',
+      type: 'checkbox',
+      defaultValue: false,
+      access: { read: isAdminField },
+      admin: {
+        readOnly: true,
+        description: 'The form told the person that the host sees the number. Copied to their participant row with the number.',
+      },
     },
   ],
 }

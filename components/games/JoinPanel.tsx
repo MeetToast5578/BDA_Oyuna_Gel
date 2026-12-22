@@ -342,8 +342,8 @@ export function JoinPanel({
           <hr className={styles.divider} />
           <p className={styles.note}>
             {mode === 'waitlist'
-              ? 'Yer boşalanda ilk növbədəkinə avtomatik verilir. Host sizi tanıya bilməsi üçün ad və əlaqə nömrənizi qeyd edin.'
-              : 'Host sizi tanıya bilməsi üçün ad və əlaqə nömrənizi qeyd edin. Qoşulduqdan sonra hostun nömrəsi oyun səhifəsində görünəcək: gələcəyinizi ona bildirin.'}
+              ? 'Yer boşalanda ilk növbədəkinə avtomatik verilir. Ad və əlaqə nömrənizi qeyd edin: yer sizə çatanda onları host görəcək, digər oyunçular nömrənizi görməyəcək.'
+              : 'Ad və əlaqə nömrənizi qeyd edin: onları host görəcək, digər oyunçular nömrənizi görməyəcək. Qoşulduqdan sonra hostun nömrəsi oyun səhifəsində görünəcək: gələcəyinizi ona bildirin.'}
           </p>
 
           <div className={form.field}>

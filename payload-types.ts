@@ -397,9 +397,13 @@ export interface GameParticipant {
    */
   promotedAt?: string | null;
   /**
-   * Number the player gave in the join form. Visible to admins only.
+   * Number the player gave in the join form. Visible to admins, and to the host when "Phone Shared" is on.
    */
   phone?: string | null;
+  /**
+   * The form told the player that the host sees the number. Off for numbers given before hosts could see them.
+   */
+  phoneShared?: boolean | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -470,9 +474,13 @@ export interface GameWaitlist {
    */
   name: string;
   /**
-   * Number given when signing up for the list. Visible to admins only.
+   * Number given when signing up for the list. Visible to admins only; the host sees it once the person has a spot.
    */
   phone: string;
+  /**
+   * The form told the person that the host sees the number. Copied to their participant row with the number.
+   */
+  phoneShared?: boolean | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -866,6 +874,7 @@ export interface GameParticipantsSelect<T extends boolean = true> {
   attendance?: T;
   promotedAt?: T;
   phone?: T;
+  phoneShared?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -904,6 +913,7 @@ export interface GameWaitlistSelect<T extends boolean = true> {
   user?: T;
   name?: T;
   phone?: T;
+  phoneShared?: T;
   updatedAt?: T;
   createdAt?: T;
 }

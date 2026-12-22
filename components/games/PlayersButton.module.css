@@ -88,9 +88,34 @@
   cursor: progress;
 }
 
-/* "Gəldi" / "Gəlmədi" on a line under the player, after the game, so the name keeps its room. */
-.withMove:has(.attendance) {
+/* The number, and "Gəldi" / "Gəlmədi" after the game, on lines under the player, so the name keeps its room. */
+.withMove:has(.attendance, .phone) {
   flex-wrap: wrap;
+}
+
+/* Under the name: past the row's padding, avatar and gap */
+.phone {
+  flex-basis: 100%;
+  padding: 0 12px 6px 64px;
+}
+
+.phone a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-primary);
+  text-decoration: none;
+}
+
+.phone a:hover {
+  text-decoration: underline;
+}
+
+.phone a:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
 }
 
 .attendance {

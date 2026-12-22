@@ -114,12 +114,21 @@ describe.skipIf(!process.env.DATABASE_URL)('join and leave rate limit (Postgres)
     expect(joined.totalDocs).toBe(0)
   })
 
-  it('counts an IP across accounts, and keeps actions apart', async () => {
+  it('lets players on one Wi-Fi join together, but still caps the address, and keeps actions apart', async () => {
     await clearCounts()
-    for (let i = 0; i < 10; i++) await isRateLimited(payload, 'spot', { userId: otherUserId, ip })
+    for (let i = 0; i < 11; i++) await isRateLimited(payload, 'spot', { userId: otherUserId, ip })
+    // The other account is over its own limit; this one, on the same address, isn't.
+    expect(await isRateLimited(payload, 'spot', { userId, ip })).toBe(false)
+    await db().execute(sql`UPDATE rate_limits SET count = 100 WHERE key = ${`spot:ip:${ip}`}`)
     expect(await isRateLimited(payload, 'spot', { userId, ip })).toBe(true)
     expect(await isRateLimited(payload, 'spot', { userId, ip: '198.51.100.1' })).toBe(false)
     expect(await isRateLimited(payload, 'createGame', { userId, ip })).toBe(false)
+  })
+
+  it('keeps the plain limit for a request with no account to count', async () => {
+    await clearCounts()
+    for (let i = 0; i < 10; i++) expect(await isRateLimited(payload, 'spot', { ip })).toBe(false)
+    expect(await isRateLimited(payload, 'spot', { ip })).toBe(true)
   })
 
   it('starts afresh in the next window', async () => {
