@@ -4,7 +4,7 @@ import { apiError } from '@/lib/api-response'
 import { gameCancelledEmail } from '@/lib/emails'
 import { parseProfileUpdate } from '@/lib/game-backend'
 import { getPayloadClient } from '@/lib/game-queries'
-import { afterResponse, notify, participantIds } from '@/lib/notify'
+import { afterResponse, followerIds, notify } from '@/lib/notify'
 import { notifyPromoted } from '@/lib/promotions'
 import { deleteMyAccount, findMyGames, getMyProfile, updateMyProfile } from '@/lib/profile-queries'
 
@@ -58,16 +58,16 @@ export async function DELETE(request: Request) {
     const auth = await requireUser(request)
     if ('error' in auth) return auth.error
 
-    // The upcoming games this account hosts are deleted with it; their players are told, so they are
-    // read first. shortcut: the first 100 hosted games only; page this if a host ever has more.
+    // The upcoming games this account hosts are deleted with it; the people in them, waiting or invited are told,
+    // so they are read first. shortcut: the first 100 hosted games only; page this if a host ever has more.
     const payload = await getPayloadClient()
     const { games: cancelled } = await findMyGames(auth.userId, { role: 'hosting', when: 'upcoming', page: 1, limit: 100 })
-    const players = await Promise.all(cancelled.map((game) => participantIds(payload, Number(game.id), auth.userId)))
+    const followers = await Promise.all(cancelled.map((game) => followerIds(payload, Number(game.id), auth.userId)))
 
     const { deletedGames, promotions } = await deleteMyAccount(auth.userId)
     // The games are gone by then, so their notices keep only the name.
     afterResponse(() =>
-      Promise.all(cancelled.map((game, i) => notify(payload, players[i], { kind: 'cancelled', gameId: null, gameTitle: game.title }, gameCancelledEmail(game)))),
+      Promise.all(cancelled.map((game, i) => notify(payload, followers[i], { kind: 'cancelled', gameId: null, gameTitle: game.title }, gameCancelledEmail(game)))),
     )
     // Spots this account gave back went to whoever was waiting.
     afterResponse(() => notifyPromoted(payload, promotions))

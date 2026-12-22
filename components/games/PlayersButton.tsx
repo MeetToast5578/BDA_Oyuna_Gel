@@ -12,6 +12,7 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import form from '@/components/ui/form.module.css'
 import { Icon } from '@/components/ui/Icon'
 import { Modal } from '@/components/ui/Modal'
+import { formatPhone } from '@/lib/phone'
 import { otherSide, type Side } from '@/lib/team-logic'
 import { Avatar, AvatarStack } from './bits'
 import styles from './PlayersButton.module.css'
@@ -276,6 +277,13 @@ function PlayersList({
                       >
                         <Icon name="x" size={16} />
                       </button>
+                    )}
+                    {player.phone && (
+                      <div className={styles.phone}>
+                        <a href={`tel:${player.phone}`} aria-label={`${player.name}: ${formatPhone(player.phone)} nömrəsinə zəng et`}>
+                          {formatPhone(player.phone)}
+                        </a>
+                      </div>
                     )}
                   </li>
                 ))}

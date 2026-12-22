@@ -78,7 +78,17 @@ export const GameParticipants: CollectionConfig = {
         read: isAdminField,
       },
       admin: {
-        description: 'Number the player gave in the join form. Visible to admins only.',
+        description: 'Number the player gave in the join form. Visible to admins, and to the host when "Phone Shared" is on.',
+      },
+    },
+    {
+      name: 'phoneShared',
+      type: 'checkbox',
+      defaultValue: false,
+      access: { read: isAdminField },
+      admin: {
+        readOnly: true,
+        description: 'The form told the player that the host sees the number. Off for numbers given before hosts could see them.',
       },
     },
   ],

@@ -1,4 +1,5 @@
 import { after } from 'next/server'
+import { sql, type PostgresAdapter } from '@payloadcms/db-postgres'
 import type { Payload } from 'payload'
 
 import type { NOTICE_KINDS } from '@/collections/Notifications'
@@ -91,6 +92,19 @@ export async function participantIds(payload: Payload, gameId: number, exceptUse
   return docs
     .map((row) => (typeof row.user === 'object' ? row.user?.id : row.user))
     .filter((id): id is number => typeof id === 'number' && id !== exceptUserId)
+}
+
+/** Everyone planning around a game: its players, the people waiting for a spot and those still to answer an invite. */
+export async function followerIds(payload: Payload, gameId: number, exceptUserId: number) {
+  const { rows } = await (payload.db as unknown as PostgresAdapter).drizzle.execute<{ user_id: number }>(sql`
+    SELECT user_id FROM (
+      SELECT user_id FROM game_participants WHERE game_id = ${gameId}
+      UNION SELECT user_id FROM game_waitlist WHERE game_id = ${gameId}
+      UNION SELECT user_id FROM game_invites WHERE game_id = ${gameId} AND status = 'pending'
+    ) followers
+    WHERE user_id <> ${exceptUserId}
+  `)
+  return rows.map((row) => row.user_id)
 }
 
 /** Tells each invited player which side they were invited to, naming it after the club when it has one. */

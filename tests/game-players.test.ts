@@ -116,6 +116,18 @@ describe.skipIf(!process.env.DATABASE_URL)('the players list (Postgres)', () => 
     expect(JSON.stringify(body)).not.toContain('+994')
   })
 
+  it("shows a player's number to the host only, and only when it was given knowing that", async () => {
+    // The two seeded rows are from before hosts saw numbers, so theirs stay hidden from the host too.
+    expect(JSON.stringify(await (await list(gameId, users.host.token)).json())).not.toContain('+994')
+
+    await payload.update({ collection: 'game-participants', where: { and: [{ game: { equals: gameId } }, { user: { equals: users.first.id } }] }, data: { phoneShared: true }, overrideAccess: true })
+    const asHost: GamePlayers = await (await list(gameId, users.host.token)).json()
+    expect(asHost.players.map((player) => player.phone)).toEqual(['+994551112233', null])
+    for (const token of [users.first.token, users.second.token, undefined]) {
+      expect(JSON.stringify(await (await list(gameId, token)).json())).not.toContain('+994')
+    }
+  })
+
   it('counts the players the host brought, who have no account to list', async () => {
     const body: GamePlayers = await (await list(gameId)).json()
     // 5 in the game − 2 listed players − the host.

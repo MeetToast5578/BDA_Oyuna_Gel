@@ -4,11 +4,12 @@ import type { Payload } from 'payload'
 
 import { apiError } from '@/lib/api-response'
 
-/** How often each action may run, per user and per IP, in a fixed window. */
+/** How often each action may run per user, in a fixed window. */
 export const RATE_LIMITS = {
   // Join, leave and the waitlist share one budget: they are the same "take or give back a spot".
   spot: { limit: 10, windowSeconds: 60 },
   createGame: { limit: 10, windowSeconds: 60 * 60 },
+  editGame: { limit: 10, windowSeconds: 60 * 60 },
   // Above the 5-clubs cap, so a normal user meets that message first; this stops create-leave-create loops.
   createTeam: { limit: 10, windowSeconds: 60 * 60 },
   upload: { limit: 20, windowSeconds: 60 * 60 },
@@ -19,10 +20,14 @@ export const RATE_LIMITS = {
   suggestVenue: { limit: 5, windowSeconds: 24 * 60 * 60 },
 } as const
 
+/** An address may be a whole team on one Wi-Fi or a phone network's shared IP, so it gets this many users' worth. */
+const USERS_PER_IP = 10
+
 export type RateLimitAction = keyof typeof RATE_LIMITS
 
 /**
- * Counts this request and says whether the user or the IP is over the action's limit. The count is a
+ * Counts this request and says whether the user is over the action's limit, or the IP over `USERS_PER_IP`
+ * times it (just the limit for a request with no user to count). The count is a
  * single `INSERT … ON CONFLICT DO UPDATE … RETURNING`, so parallel requests can't all read "9" and
  * pass together, and it holds across app instances. Requests over the limit count too, so a script
  * that keeps hammering stays out until it stops for a whole window.
@@ -33,19 +38,19 @@ export async function isRateLimited(
   who: { userId?: number | string | null; ip?: string | null },
 ) {
   const { limit, windowSeconds } = RATE_LIMITS[action]
-  const keys = [who.userId != null ? `${action}:user:${who.userId}` : null, who.ip ? `${action}:ip:${who.ip}` : null].filter(
-    (key): key is string => key !== null,
-  )
+  const counted: { key: string; max: number }[] = []
+  if (who.userId != null) counted.push({ key: `${action}:user:${who.userId}`, max: limit })
+  if (who.ip) counted.push({ key: `${action}:ip:${who.ip}`, max: who.userId != null ? limit * USERS_PER_IP : limit })
   const db = (payload.db as unknown as PostgresAdapter).drizzle
   let over = false
-  for (const key of keys) {
+  for (const { key, max } of counted) {
     const { rows } = await db.execute<{ count: string }>(sql`
       INSERT INTO rate_limits (key, window_start, count, updated_at, created_at)
       VALUES (${key}, to_timestamp(floor(extract(epoch FROM now()) / ${windowSeconds}) * ${windowSeconds}), 1, now(), now())
       ON CONFLICT (key, window_start) DO UPDATE SET count = rate_limits.count + 1, updated_at = now()
       RETURNING count
     `)
-    if (Number(rows[0].count) > limit) over = true
+    if (Number(rows[0].count) > max) over = true
   }
   // Old windows are deleted by the daily cleanup (lib/cleanup.ts).
   return over
