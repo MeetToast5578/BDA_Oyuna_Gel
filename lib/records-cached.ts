@@ -33,3 +33,9 @@ async function cachedEloChanges() {
 export async function cachedPlayerElo(userId: number) {
   return eloOf(await cachedEloChanges(), userId)
 }
+
+/** Several players' ratings by id, from the same one read. */
+export async function cachedPlayersElo(userIds: number[]) {
+  const all = await cachedEloChanges()
+  return new Map(userIds.map((id) => [id, eloOf(all, id)]))
+}

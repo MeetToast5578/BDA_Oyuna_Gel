@@ -11,7 +11,6 @@ import section from '@/components/games/GamesSection.module.css'
 import { PublicProfileSkeleton } from '@/components/games/skeletons'
 import styles from '@/components/profile/Profile.module.css'
 import { ProfileIdentity } from '@/components/profile/ProfileIdentity'
-import detail from '@/components/games/GameDetail.module.css'
 import card from '@/components/profile/PlayerCard.module.css'
 import { CardFace } from '@/components/profile/CardFace'
 import { ReportCard } from '@/components/profile/ReportCard'
@@ -92,27 +91,38 @@ async function PublicProfileContent({ params }: Props) {
   const club = profile.card ? await cardClubOf(await getPayloadClient(), Number(profile.id)) : null
   const facts = cardFacts(profile, club)
 
+  const identity = (
+    <ProfileIdentity
+      person={profile}
+      headingLevel="h1"
+      facts={
+        profile.reliability && (
+          <li className={styles.reliabilityFact}>
+            Etibarlılıq: {reliabilitySummary(profile.reliability)}
+          </li>
+        )
+      }
+    />
+  )
+  const stats = (
+    <ProfileStats
+      tiles={[
+        { value: profile.stats.totalPlayed, label: 'oynanılan oyun' },
+        { value: profile.counts.hostedPast + profile.counts.hostingUpcoming, label: 'təşkil edilən oyun' },
+        { value: profile.stats.upcoming, label: 'qarşıdakı oyun' },
+      ]}
+      stats={profile.stats}
+      reliability={null}
+      emptyText={`${profile.firstName} hələ heç bir oyunda iştirak etməyib.`}
+    />
+  )
+
   return (
     <>
-      <div className={`${styles.overview} fade`}>
-        {/* The card sits under the identity box, in the room the taller stats panel leaves. */}
-        <div className={styles.overviewMain}>
-          <ProfileIdentity
-            person={profile}
-            headingLevel="h1"
-            facts={
-              profile.reliability && (
-                <li className={styles.reliabilityFact}>
-                  Etibarlılıq: {reliabilitySummary(profile.reliability)}
-                </li>
-              )
-            }
-          />
-          {facts && (
-            <section className={detail.panel} aria-labelledby="player-card-title">
-              <h2 id="player-card-title" className={detail.panelLabel}>
-                Oyunçu kartı
-              </h2>
+      {facts ? (
+        <div className={`${styles.overview} ${styles.withCard} fade`}>
+          <section className={card.stage} aria-label="Oyunçu kartı">
+            <div className={card.lead} data-tilt>
               <div className={card.face} role="img" aria-label={`${profile.fullName} — OyunaGəl oyunçu kartı, səviyyə: ${facts.level.label}`}>
                 <CardFace
                   facts={facts}
@@ -122,21 +132,22 @@ async function PublicProfileContent({ params }: Props) {
                   qr={await cardQr(profile.id)}
                 />
               </div>
-              <ReportCard userId={profile.id} />
-            </section>
-          )}
+            </div>
+            <Suspense fallback={null}>
+              <ReportOthersCard userId={profile.id} />
+            </Suspense>
+          </section>
+          <div className={styles.overviewMain}>
+            {identity}
+            {stats}
+          </div>
         </div>
-        <ProfileStats
-          tiles={[
-            { value: profile.stats.totalPlayed, label: 'oynanılan oyun' },
-            { value: profile.counts.hostedPast + profile.counts.hostingUpcoming, label: 'təşkil edilən oyun' },
-            { value: profile.stats.upcoming, label: 'qarşıdakı oyun' },
-          ]}
-          stats={profile.stats}
-          reliability={null}
-          emptyText={`${profile.firstName} hələ heç bir oyunda iştirak etməyib.`}
-        />
-      </div>
+      ) : (
+        <div className={`${styles.overview} fade`}>
+          {identity}
+          {stats}
+        </div>
+      )}
 
       <RecordPanel record={profile.record} clubs={profile.clubs} emptyClubs={`${profile.firstName} heç bir komandada deyil.`} />
       <EloPanel elo={profile.elo} emptyText={`${profile.firstName} hələ təsdiqlənmiş hesabı olan oyun oynamayıb.`} />
@@ -173,6 +184,12 @@ async function PublicProfileContent({ params }: Props) {
       </section>
     </>
   )
+}
+
+/** The report link, on everyone's card but your own. */
+async function ReportOthersCard({ userId }: { userId: string }) {
+  const user = await getCurrentUser()
+  return String(user?.id) === userId ? null : <ReportCard userId={userId} />
 }
 
 /** Tells a signed-in player they are looking at their own public profile, and where to edit it. */

@@ -323,10 +323,14 @@ function PlayerRow({
   toneIndex?: number
   onPick: () => void
 }) {
+  const { card } = person
   const content = (
     <>
-      <Avatar person={person} size={40} toneIndex={toneIndex} decorative />
-      <span className={styles.name}>{person.name}</span>
+      <Avatar person={person} size={40} toneIndex={toneIndex} level={card?.level.key} decorative />
+      <span className={styles.who}>
+        <span className={styles.name}>{person.name}</span>
+        {card && <span className={styles.cardLine}>{[card.level.label, card.position, card.number && `№${card.number}`].filter(Boolean).join(' · ')}</span>}
+      </span>
       {host && <span className={`${styles.tag} ${styles.hostTag}`}>Host</span>}
       {person.you && <span className={`${styles.tag} ${styles.youTag}`}>Siz</span>}
       {/* "Etibarlılıq" at a glance for the host deciding who's coming; the profile has the detail. */}

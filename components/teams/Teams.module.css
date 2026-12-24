@@ -67,6 +67,35 @@
   color: var(--color-primary);
 }
 
+/* Members who made a card, side by side; the rest follow as a list. */
+.squad {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 20px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  perspective: 900px;
+}
+
+.squadMember {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.squadNote {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.squadNote .memberAction {
+  margin-right: 0;
+}
+
 .memberAction {
   flex-shrink: 0;
   margin-right: 12px;
@@ -177,9 +206,10 @@
     padding-inline: 8px;
   }
 
-  /* A long name takes a second line rather than pushing the points out of view. */
+  /* A long name takes a second line, breaking inside a word if it must, rather than pushing the points out of view. */
   .table td:nth-child(2) {
     white-space: normal;
+    overflow-wrap: anywhere;
   }
 }
 
@@ -230,6 +260,13 @@
   font-weight: 600;
   color: var(--color-heading);
   text-decoration: none;
+}
+
+.table .person {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 2px 0;
 }
 
 .table a:hover {

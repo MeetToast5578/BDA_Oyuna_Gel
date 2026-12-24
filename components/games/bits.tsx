@@ -3,6 +3,7 @@ import type { CSSProperties } from 'react'
 
 import { Icon } from '@/components/ui/Icon'
 import type { Participant } from '@/lib/api-types'
+import type { CardLevel } from '@/lib/player-card'
 import styles from './bits.module.css'
 
 // 3D balls cut from the empty-state picture (public/images/empty-sports.png), 128px WebP.
@@ -97,6 +98,7 @@ export function Avatar({
   person,
   size,
   toneIndex,
+  level,
   decorative = false,
   className,
 }: {
@@ -104,6 +106,8 @@ export function Avatar({
   size: number
   /** Picks an initials background from the palette; omit for the brand color. */
   toneIndex?: number
+  /** The player card's level as a ring in its metal; say the level in words nearby too. */
+  level?: CardLevel['key']
   /** Set when the name is already shown next to the avatar, so it isn't announced twice. */
   decorative?: boolean
   className?: string
@@ -119,6 +123,7 @@ export function Avatar({
   return (
     <span
       className={`${styles.avatar} ${className ?? ''}`}
+      data-level={level}
       style={style}
       title={decorative ? undefined : person.name}
       aria-hidden={decorative || undefined}

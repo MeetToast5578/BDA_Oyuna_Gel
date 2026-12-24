@@ -60,7 +60,14 @@
   gap: 20px;
 }
 
-/* The left column on /users/[id] when the player has a card: identity, then the card. */
+/* /users/[id] of a player with a card: the card leads, the person and their stats beside it. */
+.withCard {
+  grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
+  align-items: start;
+  gap: 28px;
+}
+
+
 .overviewMain {
   display: flex;
   flex-direction: column;
@@ -405,7 +412,8 @@
 }
 
 @media (max-width: 859px) {
-  .overview {
+  .overview,
+  .withCard {
     grid-template-columns: minmax(0, 1fr);
   }
 }

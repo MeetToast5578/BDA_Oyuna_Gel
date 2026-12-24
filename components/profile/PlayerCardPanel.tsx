@@ -125,7 +125,7 @@ export function PlayerCardPanel({
           <label className={form.check}>
             <input type="checkbox" checked={enabled} onChange={(event) => setEnabled(event.target.checked)} />
             <span>
-              <strong>Oyunçu kartımı yarat.</strong> Adınız, şəkliniz və statistikanız kartda görünəcək; kartdakı QR kod profilinizi açır.
+              <strong>Oyunçu kartımı yarat.</strong> Adınız, şəkliniz və statistikanız kartda görünəcək; kart profilinizdə, reytinqdə, oyun və komanda səhifələrində göstərilir, QR kodu isə profilinizi açır.
             </span>
           </label>
 

@@ -1,4 +1,6 @@
 import { readFile, writeFile } from 'node:fs/promises'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import sharp from 'sharp'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -9,7 +11,8 @@ vi.mock('@/lib/profile-queries', () => ({ getPublicProfile: mocks.profile }))
 vi.mock('@/lib/teams', () => ({ cardClubOf: mocks.club }))
 
 import { GET } from '@/app/api/v1/users/[id]/card/route'
-import { cardFacts, cardPhotoUrl } from '@/lib/card-facts'
+import { CardFace } from '@/components/profile/CardFace'
+import { cardFacts, cardPhotoUrl, smallCardFacts } from '@/lib/card-facts'
 import { cardSubline } from '@/lib/player-card'
 
 type Profile = Parameters<typeof cardFacts>[0]
@@ -71,6 +74,22 @@ describe('cardFacts', () => {
     expect(cardPhotoUrl('https://lh3.googleusercontent.com/a/abc=s96-c')).toBe('https://lh3.googleusercontent.com/a/abc=s1036-c')
     expect(cardPhotoUrl('/api/media/file/me.jpg')).toBe('/api/media/file/me.jpg')
     expect(cardPhotoUrl(null)).toBeNull()
+  })
+})
+
+describe('the small card of a list', () => {
+  const small = (sport: string, sportLabel: string, rating: number | null) => smallCardFacts(player(), 16, { sport, sportLabel, rating }, null)!
+
+  it("is drawn for the list's sport, with a position in football only", () => {
+    expect(small('football', 'Futbol', 1049)).toMatchObject({ rating: 1049, subline: 'Hücumçu · Aku Arena', position: { label: 'Hücumçu' } })
+    expect(small('tennis', 'Tennis', null)).toMatchObject({ rating: null, subline: 'Tennis · Aku Arena', position: null })
+    expect(smallCardFacts(player({ card: null }), 16, { sport: 'football', sportLabel: 'Futbol', rating: 1 }, null)).toBeNull()
+  })
+
+  it('keeps the rating, level and name, and drops the figures and the QR code', () => {
+    const html = renderToStaticMarkup(createElement(CardFace, { facts: small('football', 'Futbol', 1049), ball: '/ball.webp', photo: null }))
+    for (const text of ['1049', 'Gümüş', 'Vüsal Nəbiyev', 'NƏBİYEV']) expect(html).toContain(text)
+    for (const text of ['İştirak', 'Son nəticələr', 'oyunagel.az', 'undefined']) expect(html).not.toContain(text)
   })
 })
 

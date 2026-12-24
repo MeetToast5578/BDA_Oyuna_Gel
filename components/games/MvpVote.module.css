@@ -56,3 +56,17 @@
   flex-wrap: wrap;
   gap: 12px;
 }
+
+.winners {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  perspective: 900px;
+}
+
+.winners > li {
+  width: 200px;
+}

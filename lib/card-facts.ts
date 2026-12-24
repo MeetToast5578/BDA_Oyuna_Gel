@@ -11,42 +11,54 @@ type Profile = Pick<PublicProfile, 'fullName' | 'initials' | 'card' | 'elo' | 'r
 }
 type Club = Awaited<ReturnType<typeof cardClubOf>>
 
+/** The sport a card is drawn for, and the player's rating in it. */
+type Main = { sport: string; sportLabel: string | null; rating: number | null }
+
 /**
- * What a player's card says, for the profile page and the image alike. Null when there is no card to
- * draw: it is off, or the name (set before the check existed) fails the swear-word check.
+ * What a card says at every size; a small one, in a list, says no more. Null when there is no card to draw:
+ * it is off, or the name (set before the check existed) fails the swear-word check.
+ */
+export function smallCardFacts(owner: Pick<Profile, 'fullName' | 'initials' | 'card'>, cardGames: number, main: Main, club: Club) {
+  if (!owner.card || !isCleanName(owner.fullName)) return null
+  const position = main.sport === 'football' ? owner.card.position : null
+  return {
+    ...main,
+    name: owner.fullName,
+    shirtName: owner.fullName.split(/\s+/).at(-1)!.toLocaleUpperCase('az'),
+    initials: owner.initials,
+    number: owner.card.number,
+    position,
+    level: cardLevel(cardGames),
+    subline: cardSubline(main, position?.label, owner.card.arena),
+    club: club && { name: club.name, color: club.color, accent: club.accent },
+  }
+}
+
+export type SmallCardFacts = NonNullable<ReturnType<typeof smallCardFacts>>
+
+/**
+ * What a player's full card says, for the profile page and the image alike. Null like `smallCardFacts`.
  */
 export function cardFacts(profile: Profile, club: Club) {
-  if (!profile.card || !isCleanName(profile.fullName)) return null
-
   // The sport of the rating is the player's main one (`elo` is sorted by games); with no rating yet, the most played.
   const elo = profile.elo[0]
   const most = [...profile.stats.playedBySport].sort((a, b) => b.playedCount - a.playedCount)[0]
   const main = elo ?? (most.playedCount > 0 ? most : null)
-  const sport = main?.sport ?? 'football'
-  const sportLabel = main?.label ?? null
   const played = profile.stats.cardGames
+  const facts = smallCardFacts(profile, played, { sport: main?.sport ?? 'football', sportLabel: main?.label ?? null, rating: elo?.rating ?? null }, club)
 
-  return {
-    name: profile.fullName,
-    shirtName: profile.fullName.split(/\s+/).at(-1)!.toLocaleUpperCase('az'),
-    initials: profile.initials,
-    number: profile.card.number,
-    sport,
-    sportLabel,
-    rating: elo?.rating ?? null,
-    level: cardLevel(played),
-    subline: cardSubline({ sport, sportLabel }, profile.card.position?.label, profile.card.arena),
+  return facts && {
+    ...facts,
     stats: [
       { value: String(played), label: 'Oyun' },
       { value: profile.reliability ? `${reliabilityPercent(profile.reliability)}%` : '—', label: 'İştirak' },
       { value: String(profile.mvpVotes), label: 'MVP' },
     ],
     form: profile.record.form,
-    club: club && { name: club.name, color: club.color, accent: club.accent },
   }
 }
 
 export type CardFacts = NonNullable<ReturnType<typeof cardFacts>>
 
-/** Google saves a 96px picture address; the card shows it far larger, so ask for a sharp one. */
-export const cardPhotoUrl = (url: string | null) => url?.replace(/^(https:\/\/lh3\.googleusercontent\.com\/.+)=s96-c$/, '$1=s1036-c') ?? null
+/** Google saves a 96px picture address; a card shows it far larger, so ask for one `size` pixels wide. */
+export const cardPhotoUrl = (url: string | null, size = 1036) => url?.replace(/^(https:\/\/lh3\.googleusercontent\.com\/.+)=s96-c$/, `$1=s${size}-c`) ?? null

@@ -44,8 +44,8 @@ Errors always have the shape:
 | 2 saat qalmış xatırlatma (scheduler)    | `GET /api/cron/reminders` with `Authorization: Bearer $CRON_SECRET`, every 15 minutes |
 | Başqa oyunçunun profili                 | `GET /api/v1/users/{id}`                             |
 | Oyunçu kartı (settings)                 | `PATCH /api/v1/me` with any of `{ cardEnabled, cardPosition: gk\|def\|mid\|fwd\|null, cardNumber: 1–99\|null, cardArenaId\|null }`; `GET /api/v1/me` returns them as `card`. A `fullName` with a swear word is refused (400 `INVALID_NAME`); 404 `ARENA_NOT_FOUND` |
-| Oyunçu kartı (image)                    | `GET /api/v1/users/{id}/card?format=post\|story\|link[&download=1]`: PNG, 1080×1350, 1080×1920 or 1200×630 (the preview of a shared `/users/{id}` link), with a QR code to `/users/{id}`. 404 `CARD_NOT_FOUND` unless the player switched the card on; 60 a minute per IP (429); the CDN keeps it 5 minutes. Members of a club an admin gave a card colour (Teams → `cardColor`, optional `cardAccent` and `cardLogo`) get that club's colours, logo and name inside the frame, which stays the level's; the first such club by name if they are in several. Games, attendance, rating (of the player's most-played rated sport) and the last five results come from the platform; the level is Bürünc, Gümüş from 10 and Qızıl from 30 games, not counting ones the player was marked absent from or nobody else came to (`stats.cardGames`). `/users/{id}` draws the same card as HTML (`components/profile/CardFace.tsx`) |
-| MVP seç                                 | `GET /api/v1/games/{id}/mvp` answers `{ open, myVote, candidates[] }` (the other players of the game: those who joined and were not marked absent, and the host); `PUT` with `{ candidateId }` records or changes the caller's one vote. From kick-off for a week, never on a cancelled or example game; 403 `NOT_A_PLAYER`, 409 `VOTING_CLOSED` / `INVALID_CANDIDATE`, 400 `OWN_VOTE`, 30 an hour. Nobody sees who voted for whom; `GET /api/v1/users/{id}` returns the total received as `mvpVotes`, and the card shows it |
+| Oyunçu kartı (image)                    | `GET /api/v1/users/{id}/card?format=post\|story\|link[&download=1]`: PNG, 1080×1350, 1080×1920 or 1200×630 (the preview of a shared `/users/{id}` link), with a QR code to `/users/{id}`. 404 `CARD_NOT_FOUND` unless the player switched the card on; 60 a minute per IP (429); the CDN keeps it 5 minutes. Members of a club an admin gave a card colour (Teams → `cardColor`, optional `cardAccent` and `cardLogo`) get that club's colours, logo and name inside the frame, which stays the level's; the first such club by name if they are in several. Games, attendance, rating (of the player's most-played rated sport) and the last five results come from the platform; the level is Bürünc, Gümüş from 10 and Qızıl from 30 games, not counting ones the player was marked absent from or nobody else came to (`stats.cardGames`). `/users/{id}` draws the same card as HTML (`components/profile/CardFace.tsx`); lists of players (leaderboard, home, game and club pages) show a small one, in the list's sport, from `cardsFor` (`lib/cards.ts`) |
+| MVP seç                                 | `GET /api/v1/games/{id}/mvp` answers `{ open, myVote, candidates[] }` (the other players of the game: those who joined and were not marked absent, and the host); `PUT` with `{ candidateId }` records or changes the caller's one vote. From kick-off for a week, never on a cancelled or example game; 403 `NOT_A_PLAYER`, 409 `VOTING_CLOSED` / `INVALID_CANDIDATE`, 400 `OWN_VOTE`, 30 an hour. `resultPublic` says whether the game's page will name the winner: once voting closes it shows "Oyunun MVP-si" (everyone level on a tie; at least 3 votes, and 2 for the winner), only for games that kicked off from 25 December 2026, since earlier voters were told otherwise. Nobody sees who voted for whom; `GET /api/v1/users/{id}` returns the total received as `mvpVotes`, and the card shows it |
 | Kartı şikayət et                        | `POST /api/v1/users/{id}/report` with `{ reason: name\|photo\|other }`; signed in, one per player (a repeat answers 201 too), 10 a day, 400 `OWN_CARD`, 404 `CARD_NOT_FOUND`. Admins read them under Card reports and untick "Card enabled" on the user |
 | Elo, tarixçə (both profiles)            | `GET /api/v1/me` and `/users/{id}` also carry `elo` (per sport: `rating`, `peak`, `games`, `history` of ratings after each game; start 1000, K 32, a side is its players' average, from the same counted scores as the record) and `history` (last 30 played games, newest first: `score` from the person's side, `outcome` and `eloDelta` once the score counts); `/users/{id}` also `stats` like `/me` |
 | Daxil ol                                | Google only, see [Accounts](#accounts)               |
@@ -252,10 +252,11 @@ from a second ago.
 ```json
 {
   "game": { "id": "12", "title": "Cümə axşamı 5-ə-5", "currentCount": 11, "maxCount": 12 },
-  "host": { "id": "4", "name": "Elvin Abbasov", "initials": "EA", "avatarUrl": null, "side": "home", "you": false },
+  "host": { "id": "4", "name": "Elvin Abbasov", "initials": "EA", "avatarUrl": null, "side": "home", "you": false,
+    "card": { "level": { "key": "gold", "label": "Qızıl", "from": 30 }, "number": 10, "position": "Hücumçu" } },
   "players": [
-    { "id": "7", "name": "Aysel Quliyeva", "initials": "AQ", "avatarUrl": "/api/media/file/aysel.png", "side": "away", "you": true, "phone": null },
-    { "id": null, "name": "Rəşad Babayev", "initials": "RB", "avatarUrl": null, "side": "home", "you": false, "phone": null }
+    { "id": "7", "name": "Aysel Quliyeva", "initials": "AQ", "avatarUrl": "/api/media/file/aysel.png", "side": "away", "you": true, "phone": null, "card": null },
+    { "id": null, "name": "Rəşad Babayev", "initials": "RB", "avatarUrl": null, "side": "home", "you": false, "phone": null, "card": null }
   ],
   "others": 2,
   "canMove": false,
@@ -271,6 +272,7 @@ from a second ago.
   `/users/{id}`, and the viewer's own (`you`) to `/profile`.
 - Names are the accounts' names, like the avatar row. `id` is `null` for a player whose account is
   gone: that row shows the name typed into the join form and links nowhere.
+- `card` is `null` for a player who has not switched their card on; `position` is given in football only.
 - `others` is the rest of `currentCount`: players the host said were already coming when they
   created the game, who have no account to list ("+2 nəfər hostla birlikdə gəlir").
 - `phone` is the number the player gave when joining, for **this game's host only**; everyone else gets `null`.

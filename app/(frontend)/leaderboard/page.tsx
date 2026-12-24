@@ -6,10 +6,13 @@ import { BackHomeLink } from '@/components/games/GamesSection'
 import section from '@/components/games/GamesSection.module.css'
 import { SPORT_LABELS, SPORT_ORDER } from '@/components/games/sports'
 import { SportTabs } from '@/components/games/SportTabs'
+import card from '@/components/profile/PlayerCard.module.css'
+import { PlayerTile } from '@/components/profile/SmallCard'
 import { StandingsTable } from '@/components/teams/Standings'
 import styles from '@/components/teams/Teams.module.css'
 import { SegmentedLinks } from '@/components/ui/SegmentedLinks'
 import { withQuery } from '@/lib/api-client'
+import { cardsFor } from '@/lib/cards'
 import { getPayloadClient } from '@/lib/game-queries'
 import { sportFromSearchParams } from '@/lib/page-data'
 import { startOfBakuMonth } from '@/lib/game-backend'
@@ -18,6 +21,8 @@ import { getCurrentUser } from '@/lib/session'
 import { byStanding, listTeams, userClubs } from '@/lib/teams'
 
 export const metadata: Metadata = { title: 'Reytinq' }
+
+const MEDALS = [styles.gold, styles.silver, styles.bronze]
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>
 
@@ -49,7 +54,12 @@ async function Board({ searchParams }: { searchParams: SearchParams }) {
           })),
         ),
       )
-  const rows = bySport[SPORT_ORDER.indexOf(sport)]
+  const standings = bySport[SPORT_ORDER.indexOf(sport)]
+  const players = teamsView ? {} : await cardsFor(standings.map((row) => Number(row.id)), sport)
+  const rows = standings.map((row) => ({ ...row, player: players[row.id] }))
+  // Three cards make a podium; while none of the three has made one, the table says it all.
+  const top = rows.slice(0, 3)
+  const podium = top.some((row) => row.player?.card) ? top : []
   // Each switch keeps the others: view, period and sport travel together.
   const href = (next: { view?: 'teams' | null; period?: 'month' | null }) =>
     withQuery('/leaderboard', { sport, view: teamsView ? 'teams' : null, period: monthly ? 'month' : null, ...next })
@@ -79,6 +89,21 @@ async function Board({ searchParams }: { searchParams: SearchParams }) {
         query={{ view: teamsView ? 'teams' : null, period: monthly ? 'month' : null }}
         countLabel={teamsView ? 'komanda' : 'oyunçu'}
       />
+      {podium.length > 0 && (
+        <ol className={card.podium} aria-label="İlk üçlük">
+          {podium.map(
+            (row, index) =>
+              row.player && (
+                <li key={row.id} className={card.step}>
+                  <PlayerTile player={row.player} you={mine.includes(row.id)} />
+                  <p className={card.place}>
+                    <span className={`${styles.rank} ${MEDALS[index]}`}>{index + 1}</span> {row.record.points} xal
+                  </p>
+                </li>
+              ),
+          )}
+        </ol>
+      )}
       {rows.length === 0 ? (
         <EmptyState
           title={monthly ? 'Bu ay hələ nəticə yoxdur' : 'Hələ nəticə yoxdur'}

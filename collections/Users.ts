@@ -1,6 +1,7 @@
 import { APIError, type CollectionConfig, type FieldAccess } from 'payload'
 import { jwtVerify } from 'jose'
 
+import { invalidateGamesCache } from '../lib/cache-tags'
 import { isAdmin, isAdminOrSelf } from './access'
 
 const MIN_PASSWORD_LENGTH = 8
@@ -35,6 +36,13 @@ export const Users: CollectionConfig = {
           }
         }
         return args
+      },
+    ],
+    // An admin switching a reported card off, or correcting a name, takes it off every page at once.
+    afterChange: [
+      ({ doc, previousDoc, operation }) => {
+        if (operation === 'update' && (doc.cardEnabled !== previousDoc?.cardEnabled || doc.fullName !== previousDoc?.fullName)) invalidateGamesCache()
+        return doc
       },
     ],
   },

@@ -97,6 +97,25 @@
   background: var(--avatar-bg, var(--color-primary));
 }
 
+/* The ring of a player's card level, clear of the picture. */
+.avatar[data-level] {
+  box-shadow:
+    0 0 0 2px var(--color-surface),
+    0 0 0 4px var(--level-ring);
+}
+
+.avatar[data-level='gold'] {
+  --level-ring: #e8a33d;
+}
+
+.avatar[data-level='silver'] {
+  --level-ring: #a9b0c6;
+}
+
+.avatar[data-level='bronze'] {
+  --level-ring: #c98351;
+}
+
 .avatar img {
   width: 100%;
   height: 100%;

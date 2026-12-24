@@ -62,15 +62,138 @@
   box-shadow: 0 18px 40px rgb(11 0 58 / 28%);
 }
 
-.report {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  align-items: center;
+/* A shared card is a link or sits in one; the shadow and corners shrink with it. */
+.small {
+  max-width: none;
+  border-radius: 12px;
+  box-shadow: 0 10px 22px -8px rgb(11 0 58 / 38%);
 }
 
-.report .reportReason {
-  width: auto;
+/* Depth for the tilt (data-tilt). */
+.stage {
+  perspective: 900px;
+}
+
+.lead {
+  position: relative;
+  max-width: 420px;
+  margin-inline: auto;
+  border-radius: 20px;
+}
+
+.tile {
+  position: relative;
+  display: block;
+  border-radius: 12px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.tile:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
+/* A player with no card: the same shape, quiet, so it doesn't pass for one. */
+.plain {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  aspect-ratio: 4 / 5;
+  padding: 12px;
+  border: 1px solid var(--color-primary-border);
+  border-radius: inherit;
+  background: var(--color-primary-tint);
+}
+
+.plainName {
+  max-width: 100%;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--color-heading);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+/* The first three of the leaderboard: the winner in the middle, higher and larger. */
+.podium {
+  display: grid;
+  grid-template-columns: minmax(0, 190px) minmax(0, 230px) minmax(0, 190px);
+  align-items: end;
+  justify-content: center;
+  gap: 24px;
+  margin: 0;
+  padding: 8px 0;
+  list-style: none;
+  perspective: 900px;
+}
+
+.step {
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+}
+
+.step > :first-child {
+  width: 100%;
+}
+
+.step:first-child {
+  order: 1;
+}
+
+.step:nth-child(3) {
+  order: 2;
+}
+
+.place {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  color: var(--color-heading);
+  font-variant-numeric: tabular-nums;
+}
+
+.reportLink {
+  display: block;
+  min-height: 32px;
+  margin: 14px auto 0;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  font-size: 13px;
+  color: var(--color-muted);
+}
+
+.reportLink:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.report {
+  display: grid;
+  gap: 16px;
+}
+
+/* On a phone the winner has the first line, second and third share the next. */
+@media (max-width: 600px) {
+  .podium {
+    grid-template-columns: repeat(2, minmax(0, 170px));
+    gap: 20px 16px;
+  }
+
+  .step:first-child {
+    order: 0;
+    grid-column: 1 / -1;
+    justify-self: center;
+    width: 200px;
+  }
 }
 
 @media (max-width: 720px) {

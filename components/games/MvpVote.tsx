@@ -10,7 +10,8 @@ import styles from './MvpVote.module.css'
 
 /**
  * "MVP seç": the players of a game that has started pick its best player, one vote each, changeable
- * for a week. The votes are counted on the player's card and nobody sees who voted for whom.
+ * for a week. The votes are counted on the player's card, the game's page names the winner once voting
+ * closes, and nobody sees who voted for whom.
  */
 export function MvpVote({ gameId, initial }: { gameId: string; initial: MvpBallot }) {
   const id = useId()
@@ -37,7 +38,12 @@ export function MvpVote({ gameId, initial }: { gameId: string; initial: MvpBallo
       <h2 id={`${id}-title`} className={detail.panelLabel}>
         Oyunun ən yaxşısı (MVP)
       </h2>
-      <p className={styles.note}>Kim daha yaxşı oynadı? Səsiniz yalnız oyunçu kartındakı MVP sayına əlavə olunur; kimin kimə səs verdiyini heç kim görmür.</p>
+      <p className={styles.note}>
+        Kim daha yaxşı oynadı?{' '}
+        {ballot.resultPublic
+          ? 'Səsiniz oyunçu kartındakı MVP sayına əlavə olunur, səsvermə bitəndə qalib bu səhifədə görünür; kimin kimə səs verdiyini heç kim görmür.'
+          : 'Səsiniz yalnız oyunçu kartındakı MVP sayına əlavə olunur; kimin kimə səs verdiyini heç kim görmür.'}
+      </p>
       <ul className={styles.list}>
         {ballot.candidates.map((candidate) => (
           <li key={candidate.id}>

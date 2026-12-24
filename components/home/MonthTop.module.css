@@ -102,6 +102,13 @@
   font-size: 14px;
 }
 
+/* The month's leader as a card, over their own row. */
+.card {
+  grid-column: 1 / -1;
+  width: min(100%, 176px);
+  margin: 4px auto 6px;
+}
+
 .rank {
   display: grid;
   place-items: center;

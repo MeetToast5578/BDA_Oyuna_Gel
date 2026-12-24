@@ -14,16 +14,19 @@ import { KickoffRing } from '@/components/games/KickoffRing'
 import { PlayersButton } from '@/components/games/PlayersButton'
 import { CardInvite } from '@/components/games/CardInvite'
 import { MvpVote } from '@/components/games/MvpVote'
+import mvpStyles from '@/components/games/MvpVote.module.css'
 import { ResultPanel } from '@/components/games/ResultPanel'
 import { ShareButton } from '@/components/games/ShareButton'
 import { GameDetailSkeleton } from '@/components/games/skeletons'
+import { PlayerTile } from '@/components/profile/SmallCard'
 import { buttonClass } from '@/components/ui/button'
 import { Icon } from '@/components/ui/Icon'
 import { googleCalendarUrl } from '@/lib/calendar'
+import { cardsFor } from '@/lib/cards'
 import { isUpcoming, matchupLabel, shareText } from '@/lib/game-backend'
 import { getGameDetail, getPayloadClient } from '@/lib/game-queries'
 import { listGameInvites } from '@/lib/invites'
-import { getMvpBallot } from '@/lib/mvp'
+import { getMvpBallot, getMvpWinners } from '@/lib/mvp'
 import { formatPhone } from '@/lib/phone'
 import { loginHref } from '@/lib/safe-redirect'
 import { getCurrentUser } from '@/lib/session'
@@ -183,6 +186,12 @@ async function GameDetailContent({ params, searchParams }: Props) {
             )}
           </div>
         </section>
+
+        {!upcoming && (
+          <Suspense fallback={null}>
+            <GameMvp gameId={game.id} sport={game.sport} viewerId={user ? String(user.id) : null} />
+          </Suspense>
+        )}
       </div>
 
       <aside className={`${styles.column} ${styles.aside}`} aria-label="Host və qoşulma">
@@ -303,5 +312,28 @@ async function GameDetailContent({ params, searchParams }: Props) {
         )}
       </aside>
     </div>
+  )
+}
+
+/** "Oyunun MVP-si": the players' choice, once the week of voting is over; both on a tie. */
+async function GameMvp({ gameId, sport, viewerId }: { gameId: string; sport: string; viewerId: string | null }) {
+  const winners = await getMvpWinners(await getPayloadClient(), Number(gameId))
+  const players = await cardsFor(winners, sport)
+  const shown = winners.flatMap((id) => players[id] ?? [])
+  if (shown.length === 0) return null
+  return (
+    <section className={styles.panel} aria-labelledby="mvp-title">
+      <h2 id="mvp-title" className={styles.panelLabel}>
+        {shown.length > 1 ? 'Oyunun MVP-ləri' : 'Oyunun MVP-si'}
+      </h2>
+      <ul className={mvpStyles.winners}>
+        {shown.map((player) => (
+          <li key={player.id}>
+            <PlayerTile player={player} you={player.id === viewerId} />
+          </li>
+        ))}
+      </ul>
+      <p className={styles.muted}>Oyunçuların səsverməsi ilə seçilib.</p>
+    </section>
   )
 }

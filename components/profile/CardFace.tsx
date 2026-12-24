@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- also drawn by the image renderer, which knows only plain <img> */
 import type { CSSProperties } from 'react'
 
-import type { CardFacts } from '@/lib/card-facts'
+import type { CardFacts, SmallCardFacts } from '@/lib/card-facts'
 import { CARD_FORMATS, fitText, shade } from '@/lib/player-card'
 
 const { width: WIDTH, height: HEIGHT } = CARD_FORMATS.post
@@ -45,12 +45,13 @@ const shirtImage = ([from, to]: string[], trim: string) =>
   )
 
 type Props = {
-  facts: CardFacts
+  /** Without `stats` it draws the small card of a list: what it keeps is larger, the figures, the pitch and the QR code are gone. */
+  facts: SmallCardFacts & Partial<CardFacts>
   /** Image addresses: the page passes ordinary ones, the image route data URLs. */
   ball: string
   photo: string | null
-  logo: string | null
-  qr: string
+  logo?: string | null
+  qr?: string
   /** A length on the 1080-wide design as CSS. On the page a share of the card's own width, in the image pixels. */
   unit?: (length: number) => string
 }
@@ -60,7 +61,10 @@ type Props = {
  * flexbox and inline styles only, so that is all this uses; the parent sets the font.
  */
 export function CardFace({ facts, ball, photo, logo, qr, unit: u = (length) => `${(length * 100) / WIDTH}cqw` }: Props) {
-  const { club, number } = facts
+  const { club, number, stats, form = [] } = facts
+  const small = !stats
+  /** The shirt stands lower on a small card, clear of the larger rating. */
+  const drop = small ? 120 : 0
   const { metal, ink, shirt, trim } = LEVELS[facts.level.key]
   const [light, mid, dark] = metal
   const [top, bottom] = club ? [club.color, shade(club.color, 0.18)] : ['#2a1cb3', '#0b003a']
@@ -97,28 +101,28 @@ export function CardFace({ facts, ball, photo, logo, qr, unit: u = (length) => `
           <img alt="" src={photo} style={{ ...box(0, 0, PHOTO.width, PHOTO.height), objectFit: 'cover', objectPosition: 'top' }} />
         ) : (
           <div style={{ display: 'flex' }}>
-            <div style={{ ...box(118, 120, 800, 800), background: `radial-gradient(circle, ${SPORT_GLOW[facts.sport]}66 0%, ${SPORT_GLOW[facts.sport]}00 66%)` }} />
-            <img alt="" src={shirtImage(club ? [club.accent, shade(club.accent, 0.88)] : shirt, club ? shade(club.color, 0.65) : trim)} style={box(178, 170, 680, 622)} />
-            <div style={{ ...box(328, 280, 380, 80), display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: u(fitText(facts.shirtName, 340, 56)), fontWeight: 700, letterSpacing: u(4), color: club ? shade(club.color, 0.65) : trim }}>
+            <div style={{ ...box(118, 120 + drop, 800, 800), background: `radial-gradient(circle, ${SPORT_GLOW[facts.sport]}66 0%, ${SPORT_GLOW[facts.sport]}00 66%)` }} />
+            <img alt="" src={shirtImage(club ? [club.accent, shade(club.accent, 0.88)] : shirt, club ? shade(club.color, 0.65) : trim)} style={box(178, 170 + drop, 680, 622)} />
+            <div style={{ ...box(328, 280 + drop, 380, 80), display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: u(fitText(facts.shirtName, 340, 56)), fontWeight: 700, letterSpacing: u(4), color: club ? shade(club.color, 0.65) : trim }}>
               {facts.shirtName}
             </div>
-            <div style={{ ...box(178, 346, 680, 300), display: 'flex', justifyContent: 'center', fontSize: u(number === null ? 220 : 300), lineHeight: 1, fontWeight: 700, letterSpacing: u(-12), color: club ? shade(club.color, 0.65) : trim }}>
+            <div style={{ ...box(178, 346 + drop, 680, 300), display: 'flex', justifyContent: 'center', fontSize: u(number === null ? 220 : 300), lineHeight: 1, fontWeight: 700, letterSpacing: u(-12), color: club ? shade(club.color, 0.65) : trim }}>
               {String(number ?? facts.initials)}
             </div>
           </div>
         )}
         {/* Keeps the rating and the level readable over a bright photo. */}
         {photo && <div style={{ ...box(0, 0, INNER, 460), background: `linear-gradient(180deg, ${bottom}f0 0%, ${bottom}99 55%, ${bottom}00 100%)` }} />}
-        <div style={{ ...box(0, 560, INNER, HEIGHT - 2 * FRAME - 560), background: `linear-gradient(180deg, ${bottom}00 0%, ${bottom} 28%)` }} />
+        <div style={{ ...box(0, small ? 680 : 560, INNER, HEIGHT - 2 * FRAME - (small ? 680 : 560)), background: `linear-gradient(180deg, ${bottom}00 0%, ${bottom} 28%)` }} />
 
         <div style={{ position: 'absolute', left: u(PAD), top: u(44), display: 'flex', flexDirection: 'column' }}>
-          <div style={{ fontSize: u(118), lineHeight: 1, fontWeight: 700, letterSpacing: u(-5), color: ink }}>{String(facts.rating ?? 'Yeni')}</div>
-          <div style={{ fontSize: u(32), marginTop: u(6) }}>{facts.rating === null ? 'oyunçu' : 'Reytinq'}</div>
+          <div style={{ fontSize: u(small ? 170 : 118), lineHeight: 1, fontWeight: 700, letterSpacing: u(-5), color: ink }}>{String(facts.rating ?? 'Yeni')}</div>
+          {!small && <div style={{ fontSize: u(32), marginTop: u(6) }}>{facts.rating === null ? 'oyunçu' : 'Reytinq'}</div>}
         </div>
 
         <div style={{ position: 'absolute', right: u(PAD), top: u(56), display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
-          <div style={{ padding: `${u(8)} ${u(26)}`, borderRadius: u(99), fontSize: u(34), fontWeight: 700, color: '#1a1204', background: `linear-gradient(120deg, ${light}, ${mid})` }}>{facts.level.label}</div>
-          {club && (
+          <div style={{ padding: `${u(8)} ${u(26)}`, borderRadius: u(99), fontSize: u(small ? 76 : 34), fontWeight: 700, color: '#1a1204', background: `linear-gradient(120deg, ${light}, ${mid})` }}>{facts.level.label}</div>
+          {club && !small && (
             <div style={{ display: 'flex', alignItems: 'center', height: u(64), marginTop: u(10) }}>
               {logo && <img alt="" src={logo} style={{ height: u(60), marginRight: u(14) }} />}
               <div style={{ ...oneLine, maxWidth: u(300), fontSize: u(32) }}>{club.name}</div>
@@ -127,7 +131,17 @@ export function CardFace({ facts, ball, photo, logo, qr, unit: u = (length) => `
           {photo && number !== null && <div style={{ fontSize: u(130), lineHeight: 1, fontWeight: 700, letterSpacing: u(-6), marginTop: u(14), color: ink }}>{String(number)}</div>}
         </div>
 
-        <div style={{ position: 'absolute', left: u(PAD), top: u(762), width: u(INNER - 2 * PAD), display: 'flex', flexDirection: 'column' }}>
+        {small && (
+          <div style={{ position: 'absolute', left: u(PAD), bottom: u(56), width: u(INNER - 2 * PAD), display: 'flex', flexDirection: 'column' }}>
+            <div style={{ ...oneLine, fontSize: u(Math.max(84, fitText(facts.name, 0.88 * (INNER - 2 * PAD), 124))), fontWeight: 700, letterSpacing: u(-2) }}>{facts.name}</div>
+            <div style={{ display: 'flex', alignItems: 'center', marginTop: u(14) }}>
+              <img alt="" src={ball} style={{ width: u(92), height: u(92) }} />
+              <div style={{ ...oneLine, marginLeft: u(24), fontSize: u(80), color: ink }}>{facts.subline}</div>
+            </div>
+          </div>
+        )}
+
+        {!small && <div style={{ position: 'absolute', left: u(PAD), top: u(762), width: u(INNER - 2 * PAD), display: 'flex', flexDirection: 'column' }}>
           <div style={{ display: 'flex', alignItems: 'center' }}>
             <img alt="" src={ball} style={{ width: u(58), height: u(58) }} />
             <div style={{ ...oneLine, maxWidth: u(850), marginLeft: u(18), fontSize: u(38), color: ink }}>{facts.subline || 'OyunaGəl oyunçusu'}</div>
@@ -136,16 +150,16 @@ export function CardFace({ facts, ball, photo, logo, qr, unit: u = (length) => `
             <div style={{ ...oneLine, maxWidth: u(INNER - 2 * PAD), fontSize: u(Math.max(44, fitText(facts.name, INNER - 2 * PAD, 96))), fontWeight: 700, letterSpacing: u(-2) }}>{facts.name}</div>
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: u(16), paddingTop: u(22), borderTop: `${u(3)} solid ${mid}88` }}>
-            {facts.stats.map((stat) => (
+            {stats.map((stat) => (
               <div key={stat.label} style={{ display: 'flex', flexDirection: 'column' }}>
                 <div style={{ fontSize: u(62), lineHeight: 1, fontWeight: 700 }}>{stat.value}</div>
                 <div style={{ fontSize: u(32), marginTop: u(8), color: ink }}>{stat.label}</div>
               </div>
             ))}
-            {facts.form.length > 0 && (
+            {form.length > 0 && (
               <div style={{ display: 'flex', flexDirection: 'column' }}>
                 <div style={{ display: 'flex', height: u(62), alignItems: 'center' }}>
-                  {facts.form.map((outcome, index) => (
+                  {form.map((outcome, index) => (
                     <div key={index} style={{ display: 'flex', width: u(48), height: u(48), marginRight: u(6), borderRadius: u(24), alignItems: 'center', justifyContent: 'center', fontSize: u(26), fontWeight: 700, color: '#14102e', background: FORM[outcome].background }}>
                       {FORM[outcome].letter}
                     </div>
@@ -155,9 +169,9 @@ export function CardFace({ facts, ball, photo, logo, qr, unit: u = (length) => `
               </div>
             )}
           </div>
-        </div>
+        </div>}
 
-        <div style={{ position: 'absolute', left: u(PAD), bottom: u(34), width: u(INNER - 2 * PAD), display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        {!small && <div style={{ position: 'absolute', left: u(PAD), bottom: u(34), width: u(INNER - 2 * PAD), display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div style={{ display: 'flex', alignItems: 'center', fontSize: u(40), fontWeight: 700 }}>
             <div style={{ width: u(16), height: u(16), borderRadius: u(8), background: '#e8a33d', marginRight: u(12) }} />
             OyunaGəl
@@ -166,7 +180,7 @@ export function CardFace({ facts, ball, photo, logo, qr, unit: u = (length) => `
             <div style={{ fontSize: u(32), color: ink, marginRight: u(24) }}>oyunagel.az</div>
             <img alt="" src={qr} style={{ width: u(148), height: u(148), borderRadius: u(14) }} />
           </div>
-        </div>
+        </div>}
       </div>
     </div>
   )

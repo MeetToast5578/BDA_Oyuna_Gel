@@ -1,6 +1,6 @@
 # Plan: player cards everywhere, and a more professional site (24 December 2026)
 
-> **Status:** proposed, nothing built. Based on `Branch-1` (`1a0194f`), which has the player cards, MVP votes and
+> **Status:** stages 1 to 3 built (24 December), stages 4 and 5 to come. Written from `Branch-1` (`1a0194f`), which has the player cards, MVP votes and
 > review fixes that `main` lacks. Checked against the code and the public site at oyunagel.vercel.app.
 
 **Effort:** S = small, one or two files · M = several files · L = a stage of its own.
@@ -61,7 +61,7 @@ cards all render correctly in both formats, and the QR code scans from a phone.
 4. **Link preview:** sharing `/users/{id}` shows the player's card. Players with no card keep the site's default.
 5. **Invitation to make one,** once, after a player's first confirmed result.
 
-## Stage 3: cards across the site (L)
+## Stage 3: cards across the site (L) — built
 
 Needs one shared piece first: `cardsFor(userIds)`, a single cached query returning the small card facts for many
 players. `getPublicProfile` runs nine reads per player, so it must not be called in a list.
@@ -96,7 +96,7 @@ players. `getPublicProfile` runs nine reads per player, so it must not be called
 | --- | --- | --- |
 | D26 | Card direction as in the mockup? | Yes. **Approved 24 Dec, built** |
 | D27 | Fair levels may lower some players' level. Apply to everyone? | Yes, before cards are widely shared |
-| D28 | Show each game's MVP publicly? Players were told votes only add to the card's total, so that text changes too | Yes, for games after the change |
+| D28 | Show each game's MVP publicly? Players were told votes only add to the card's total, so that text changes too | Yes, for games after the change. **Built: games from 25 Dec, so the first shows on 1 January** |
 | D20 | "Təşkilatçı" and the plainer home text? | Yes |
 
 ## Left out on purpose

@@ -196,23 +196,30 @@ export async function userClubs(payload: Payload, userId: number) {
 }
 
 /**
- * The club whose colours and logo go on this player's card: the first club they are in (by name) that an
- * admin gave a card colour, or null. shortcut: one club only; add a choice if players meet two branded clubs.
+ * The club whose colours and logo go on each player's card: the first club they are in (by name) that an
+ * admin gave a card colour. Players with none are absent from the map.
+ * shortcut: one club only; add a choice if players meet two branded clubs.
  */
-export async function cardClubOf(payload: Payload, userId: number) {
-  const { rows } = await drizzle(payload).execute<{ name: string; short_name: string | null; card_color: string; card_accent: string | null; logo_url: string | null }>(sql`
-    SELECT t.name, t.short_name, t.card_color, t.card_accent, m.url AS logo_url FROM teams t
+export async function cardClubsOf(payload: Payload, userIds: number[]) {
+  const { rows } = await drizzle(payload).execute<{ user_id: number; name: string; short_name: string | null; card_color: string; card_accent: string | null; logo_url: string | null }>(sql`
+    SELECT DISTINCT ON (r.users_id) r.users_id AS user_id, t.name, t.short_name, t.card_color, t.card_accent, m.url AS logo_url FROM teams t
     JOIN teams_rels r ON r.parent_id = t.id AND r.path = 'members'
     LEFT JOIN media m ON m.id = t.card_logo_id
-    WHERE r.users_id = ${userId} AND t.card_color IS NOT NULL
-    ORDER BY t.name, t.id
-    LIMIT 1
+    WHERE r.users_id IN (${sql.join(userIds.map((id) => sql`${id}`), sql`, `)}) AND t.card_color IS NOT NULL
+    ORDER BY r.users_id, t.name, t.id
   `)
-  const row = rows[0]
-  return row && isHexColor(row.card_color)
-    ? { name: row.short_name?.trim() || row.name, color: row.card_color, accent: isHexColor(row.card_accent) ? row.card_accent : '#ffffff', logoUrl: mediaUrl(row.logo_url) }
-    : null
+  return new Map(
+    rows
+      .filter((row) => isHexColor(row.card_color))
+      .map((row) => [
+        Number(row.user_id),
+        { name: row.short_name?.trim() || row.name, color: row.card_color, accent: isHexColor(row.card_accent) ? row.card_accent : '#ffffff', logoUrl: mediaUrl(row.logo_url) },
+      ]),
+  )
 }
+
+/** The same for one player, or null. */
+export const cardClubOf = async (payload: Payload, userId: number) => (await cardClubsOf(payload, [userId])).get(userId) ?? null
 
 export type DeclineErrorCode = 'GAME_NOT_FOUND' | 'GAME_STARTED' | 'NO_OPPONENT_CLUB' | 'NOT_CAPTAIN'
 export type DeclineResult = { ok: true } | { ok: false; code: DeclineErrorCode }

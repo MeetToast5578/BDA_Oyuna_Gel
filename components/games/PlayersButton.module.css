@@ -223,6 +223,21 @@
   outline-offset: -3px;
 }
 
+.who {
+  display: grid;
+  min-width: 0;
+}
+
+/* Level, position and number from the player's card, under the name so it keeps its room. */
+.cardLine {
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .name {
   min-width: 0;
   overflow: hidden;
