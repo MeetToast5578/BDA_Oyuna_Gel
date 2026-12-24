@@ -25,7 +25,7 @@ export function Hero({ carousel, stats, gamesAnchor }: { carousel?: ReactNode; s
           Sevdiyin idmanı seç, meydança <em className={styles.highlight}>tap</em>, oyuna qoşul
         </h1>
         <p className={styles.lead}>
-          Bakı daxilində yüzlərlə aktiv oyun və meydança. Komanda yoldaşlarını tap və professional atmosferdə idman et.
+          Bakıda futbol, basketbol və tennis oyunlarına qoşul, ya da özün oyun yarat.
         </p>
         <div className={styles.actions}>
           <a href={`#${gamesAnchor}`} className={buttonClass('accent', 'lg')} data-magnetic>

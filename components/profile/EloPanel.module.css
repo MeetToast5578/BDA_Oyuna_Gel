@@ -12,6 +12,23 @@
   margin: 0;
 }
 
+/* One sport alone: its numbers beside the chart, so the chart doesn't grow with the page. */
+@media (min-width: 700px) {
+  .sport:only-child {
+    display: grid;
+    grid-template-columns: 200px minmax(0, 480px);
+    align-items: center;
+    justify-content: space-between;
+    gap: 32px;
+  }
+
+  .sport:only-child .head {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+}
+
 .head {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

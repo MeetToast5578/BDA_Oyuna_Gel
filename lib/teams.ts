@@ -27,6 +27,44 @@ class TeamRejected extends Error {
 
 const drizzle = (payload: Payload) => (payload.db as unknown as PostgresAdapter).drizzle
 
+/** How each club looks in a list: its crest (the partner colours and logo, when it has them) and its first members' faces. */
+export async function clubLooks(payload: Payload, teamIds: number[]) {
+  if (teamIds.length === 0) return new Map<number, ClubLook>()
+  const ids = sql.join(teamIds.map((id) => sql`${id}`), sql`, `)
+  const [{ rows: crests }, { rows: members }] = await Promise.all([
+    drizzle(payload).execute<{ id: number; card_color: string | null; card_accent: string | null; logo_url: string | null }>(sql`
+      SELECT t.id, t.card_color, t.card_accent, m.url AS logo_url FROM teams t LEFT JOIN media m ON m.id = t.card_logo_id WHERE t.id IN (${ids})
+    `),
+    drizzle(payload).execute<{ team_id: number; user_id: number }>(sql`
+      SELECT team_id, user_id FROM (
+        SELECT parent_id AS team_id, users_id AS user_id, row_number() OVER (PARTITION BY parent_id ORDER BY "order" NULLS LAST, id) AS place
+        FROM teams_rels WHERE path = 'members' AND parent_id IN (${ids})
+      ) listed WHERE place <= 4 ORDER BY place
+    `),
+  ])
+  const { docs } = await payload.find({
+    collection: 'users',
+    where: { id: { in: members.map((row) => row.user_id) } },
+    select: { fullName: true, profilePicture: true, avatarUrl: true },
+    depth: 1,
+    pagination: false,
+    overrideAccess: true,
+  })
+  const faces = new Map(docs.map((user) => [user.id, toPlayer({ user })]))
+  return new Map<number, ClubLook>(
+    crests.map((row) => [
+      row.id,
+      {
+        color: isHexColor(row.card_color) ? row.card_color : null,
+        accent: isHexColor(row.card_accent) ? row.card_accent : null,
+        logoUrl: mediaUrl(row.logo_url),
+        members: members.filter((member) => member.team_id === row.id).flatMap((member) => faces.get(member.user_id) ?? []),
+      },
+    ]),
+  )
+}
+export type ClubLook = { color: string | null; accent: string | null; logoUrl: string | null; members: ReturnType<typeof toPlayer>[] }
+
 /** Runs `work` in a transaction that already holds the club's row lock, so membership changes line up one after another. */
 async function lockedTeam<T>(
   payload: Payload,

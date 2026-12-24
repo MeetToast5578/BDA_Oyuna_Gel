@@ -8,13 +8,14 @@ import { BackLink } from '@/components/games/BackLink'
 import styles from '@/components/games/GameDetail.module.css'
 import { PlayerTile } from '@/components/profile/SmallCard'
 import { FormPills, RecordCharts } from '@/components/profile/RecordPanel'
+import { ClubCrest } from '@/components/teams/ClubCrest'
 import { InviteLink, LeaveTeam, RemoveMember, RenameTeam } from '@/components/teams/TeamTools'
 import teams from '@/components/teams/Teams.module.css'
 import { cardsFor } from '@/lib/cards'
 import { getPayloadClient } from '@/lib/game-queries'
 import { getCurrentUser } from '@/lib/session'
 import { SITE_URL } from '@/lib/site-url'
-import { getTeam } from '@/lib/teams'
+import { clubLooks, getTeam } from '@/lib/teams'
 
 type Props = { params: Promise<{ id: string }> }
 
@@ -48,7 +49,10 @@ async function TeamContent({ params }: Props) {
   const team = await loadTeam((await params).id, user?.id ?? null)
   if (!team) notFound()
   const { viewer } = team
-  const players = await cardsFor(team.members.map((member) => Number(member.id)), team.sport)
+  const [players, looks] = await Promise.all([
+    cardsFor(team.members.map((member) => Number(member.id)), team.sport),
+    clubLooks(await getPayloadClient(), [Number(team.id)]),
+  ])
   // Whoever made a card stands in the squad; the others keep their row.
   const members = team.members.map((member) => ({ ...member, player: member.id ? players[member.id] : undefined }))
   const squad = members.flatMap((member) => (member.player?.card ? [{ ...member, player: member.player }] : []))
@@ -67,12 +71,15 @@ async function TeamContent({ params }: Props) {
     <div className={`${styles.layout} fade`}>
       <div className={styles.column}>
         <section className={styles.panel} aria-labelledby="team-title">
-          <h1 id="team-title" className={styles.title}>
-            {team.name}
-          </h1>
-          <p>
-            <SportBadge sport={team.sport} label={team.sportLabel} />
-          </p>
+          <div className={teams.clubHead}>
+            <ClubCrest name={team.name} sport={team.sport} look={looks.get(Number(team.id))} size={72} />
+            <div>
+              <h1 id="team-title" className={styles.title}>
+                {team.name}
+              </h1>
+              <SportBadge sport={team.sport} label={team.sportLabel} />
+            </div>
+          </div>
         </section>
 
         <section className={styles.panel} aria-labelledby="upcoming-title">

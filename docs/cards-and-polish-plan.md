@@ -84,6 +84,15 @@ players. `getPublicProfile` runs nine reads per player, so it must not be called
 4. **Club cards.** Crest from the club's initials and colour, member faces, win–draw–loss record.
 5. **Link previews** for games and the home page in the site font, with the sport's colour and ball.
 
+**Built 24 December**, with a rework of "Yeni oyun yarat" (also used for editing) asked for at the same time:
+
+- Two columns like the game page: the questions in the order a host thinks of them, beside the card players
+  will see, which fills in live. A line names what is still missing.
+- One-tap answers above the fields: the next seven days, evening hours, 5×5-style team sizes and the host's own
+  last three venues. Typing, the calendar, the clock and both format switches still work as before.
+- Fixed on the way: football games without a photo showed a tennis court and tennis games showed padel. Football
+  now uses the floodlit pitch and tennis the tennis court.
+
 ## Stage 5: check and measure (S)
 
 - Phone and desktop pass on every changed page, keyboard and screen reader included; iPhone Safari by hand.
@@ -97,7 +106,7 @@ players. `getPublicProfile` runs nine reads per player, so it must not be called
 | D26 | Card direction as in the mockup? | Yes. **Approved 24 Dec, built** |
 | D27 | Fair levels may lower some players' level. Apply to everyone? | Yes, before cards are widely shared |
 | D28 | Show each game's MVP publicly? Players were told votes only add to the card's total, so that text changes too | Yes, for games after the change. **Built: games from 25 Dec, so the first shows on 1 January** |
-| D20 | "Təşkilatçı" and the plainer home text? | Yes |
+| D20 | "Təşkilatçı" and the plainer home text? | Yes. **Built with the default, 24 Dec** |
 
 ## Left out on purpose
 

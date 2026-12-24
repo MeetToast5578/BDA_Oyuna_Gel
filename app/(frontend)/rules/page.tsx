@@ -10,7 +10,7 @@ export default function RulesPage() {
       <h2>Oyuna qoşulanda</h2>
       <ul>
         <li>Yalnız gələ biləcəyin oyunlara qoşul — hər yer başqa bir oyunçunun şansıdır.</li>
-        <li>Qoşulduqdan sonra host ilə əlaqə saxla və gələcəyini təsdiq et.</li>
+        <li>Qoşulduqdan sonra təşkilatçı ilə əlaqə saxla və gələcəyini təsdiq et.</li>
         <li>Oyun başlayandan sonra qoşulmaq mümkün deyil.</li>
       </ul>
       <h2>Oyun yaradanda</h2>

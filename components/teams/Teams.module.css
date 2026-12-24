@@ -310,3 +310,61 @@
   justify-content: space-between;
   gap: 12px 24px;
 }
+
+/* A club's badge: a shield in its colour. */
+.crest {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 24% 24% 50% 50% / 18% 18% 56% 56%;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--crest, var(--sport-ink)) 82%, #fff), var(--crest, var(--sport-ink)) 60%);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.35);
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--crest-ink, #fff);
+}
+
+.crest img {
+  width: 72%;
+  height: 72%;
+  object-fit: contain;
+}
+
+/* The club list: crest and name, then faces and the record. */
+.clubHead {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.clubFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 12px;
+}
+
+.clubRecord {
+  display: flex;
+  gap: 12px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-muted);
+}
+
+.clubRecord div {
+  display: flex;
+  gap: 4px;
+}
+
+.clubRecord dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-heading);
+}

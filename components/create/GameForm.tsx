@@ -6,15 +6,16 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useId, useRef, useState } from 'react'
 
 import { apiFetch, ApiError, patchJson, postJson } from '@/lib/api-client'
-import type { CreateGameRequest, CurrentUser, GameDetail, Venue } from '@/lib/api-types'
+import type { CreateGameRequest, CurrentUser, GameCard as GameCardData, GameDetail, Venue } from '@/lib/api-types'
 import {
+  addDays,
   DATE_FORMATS,
   formatDateInput,
   formatDateText,
+  formatTimeInput,
   formatTimeText,
   parseDateText,
   parseTimeText,
-  formatTimeInput,
   TIME_FORMATS,
   type DateFormat,
   type TimeFormat,
@@ -22,9 +23,12 @@ import {
 import {
   BAKU_UTC_OFFSET,
   formatBakuDateKey,
+  formatBakuShortDate,
   formatBakuTime,
+  LEVEL_LABELS,
   MIN_MAX_PLAYERS,
   normalizePhone,
+  normalizeVenue,
   parseGroupLink,
   PLAYER_COUNT_STEP,
   repeatDateKey,
@@ -35,7 +39,8 @@ import { phoneSource, type PhoneSource } from '@/lib/profile-form'
 import { loginHref } from '@/lib/safe-redirect'
 import type { ClubOption } from '@/lib/teams'
 import { expireSession } from '@/lib/session-actions'
-import { SportIcon } from '@/components/games/bits'
+import { Avatar, LevelBars, SportIcon } from '@/components/games/bits'
+import { GameCard } from '@/components/games/GameCard'
 import { LEVEL_OPTIONS, SPORT_LABELS, SPORT_ORDER } from '@/components/games/sports'
 import { buttonClass } from '@/components/ui/button'
 import form from '@/components/ui/form.module.css'
@@ -47,10 +52,15 @@ import { PlayerPicker, type FoundPlayer } from '@/components/games/PlayerPicker'
 import invitesStyles from '@/components/games/Invites.module.css'
 import danger from '@/components/ui/danger.module.css'
 import styles from './GameForm.module.css'
+import pickers from './Pickers.module.css'
 import { CalendarPopover, TimePopover } from './Pickers'
 import { TeamSheet } from './TeamSheet'
-import pickers from './Pickers.module.css'
 import { VenuePicker } from './VenuePicker'
+
+/** One-tap answers: when most games here kick off, and the usual players a side in each sport. */
+const EVENING = ['18:00', '19:00', '20:00', '21:00', '22:00']
+const TEAM_SIZES: Record<string, number[]> = { football: [5, 6, 7, 11], basketball: [3, 4, 5], tennis: [1, 2] }
+const NO_VENUE = normalizeVenue({ name: 'Meydança' })
 
 type Field = 'hostPhone' | 'venue' | 'date' | 'time' | 'currentCount' | 'maxCount' | 'title' | 'groupLink'
 type Errors = Partial<Record<Field, string>>
@@ -72,9 +82,9 @@ const API_ERRORS: Record<string, { field?: Field; message: string }> = {
   INVALID_CURRENT_COUNT: { field: 'currentCount', message: CURRENT_COUNT_ERROR },
   INVALID_PHONE: { field: 'hostPhone', message: PHONE_ERROR },
   INVALID_GROUP_LINK: { field: 'groupLink', message: GROUP_LINK_ERROR },
-  PHONE_REQUIRED: { field: 'hostPhone', message: 'Host telefon nömrəsi tələb olunur.' },
+  PHONE_REQUIRED: { field: 'hostPhone', message: 'Telefon nömrənizi yazın.' },
   MAX_COUNT_BELOW_PLAYERS: { field: 'maxCount', message: 'Oyunda artıq bu qədər oyunçu var — limiti aşağı sala bilməzsiniz.' },
-  NOT_GAME_HOST: { message: 'Yalnız oyunun hostu bu oyunu dəyişə bilər.' },
+  NOT_GAME_HOST: { message: 'Yalnız oyunun təşkilatçısı bu oyunu dəyişə bilər.' },
   GAME_STARTED: { message: 'Oyun artıq başlayıb — onu dəyişmək və ya silmək mümkün deyil.' },
   NOT_A_MEMBER: { message: 'Seçilən komandanın üzvü olmayan oyunçu həmin tərəfdədir. Ev sahibi komandada isə siz üzv olmalısınız.' },
   TEAM_SPORT_MISMATCH: { message: 'Seçilən komanda bu idman növünü oynamır.' },
@@ -97,6 +107,38 @@ function venueOffers(venue: Venue, sport: string) {
 /** Whether a Baku-local date ("2026-09-19") and time ("19:30") has already passed. */
 function hasPassed(date: string, time: string) {
   return new Date(`${date}T${time}:00${BAKU_UTC_OFFSET}`).getTime() <= Date.now()
+}
+
+/** A row of one-tap answers; the field beside it still takes any other. */
+function QuickPicks({
+  label,
+  options,
+  value,
+  onPick,
+}: {
+  label: string
+  options: { value: string; label: string; above?: string; name?: string; disabled?: boolean }[]
+  value: string
+  onPick: (value: string) => void
+}) {
+  return (
+    <div className={styles.quick} role="group" aria-label={label}>
+      {options.map((option) => (
+        <button
+          key={option.value}
+          type="button"
+          className={styles.quickPick}
+          aria-pressed={option.value === value}
+          aria-label={option.name}
+          disabled={option.disabled}
+          onClick={() => onPick(option.value)}
+        >
+          {option.above && <span className={styles.quickAbove}>{option.above}</span>}
+          {option.label}
+        </button>
+      ))}
+    </div>
+  )
 }
 
 /** − value + control for a player count. The <output> announces each new value to screen readers. */
@@ -145,8 +187,8 @@ function Stepper({
 }
 
 /**
- * "Yeni Oyun Yarat": a single column of full-width cards with "Oyunu dərc et" underneath.
- * All form state lives here, so sport and level selection have one source of truth.
+ * "Yeni oyun yarat": the questions in the order a host thinks of them, beside the card players will see,
+ * which fills in as they are answered. All form state lives here, so sport and level have one source of truth.
  */
 export function GameForm({
   user,
@@ -156,6 +198,7 @@ export function GameForm({
   game,
   template,
   teams = [],
+  recentVenues = [],
 }: {
   user: CurrentUser
   today: string
@@ -168,6 +211,8 @@ export function GameForm({
   template?: GameDetail
   /** The clubs a side can be given: all with members, `mine` where the host is a member. */
   teams?: ClubOption[]
+  /** Where this host last created games. */
+  recentVenues?: Venue[]
 }) {
   const editing = game !== undefined
   // What the fields start from: the game being edited, or the one being repeated.
@@ -200,14 +245,14 @@ export function GameForm({
   const [optionalOpen] = useState(() => Boolean(base?.teams.home || base?.teams.away))
   const [venue, setVenue] = useState<Venue | null>(base?.venue ?? initialVenue ?? null)
   // Date and time are kept as typed; the API values ("2026-09-19", "19:30") are derived from the text
-  // and the chosen format, so switching format or picking from the calendar just rewrites the text.
+  // and the chosen format, so switching format or picking an answer just rewrites the text.
   const [dateFormat, setDateFormat] = useState<DateFormat>('dd.mm.yyyy')
   const [dateText, setDateText] = useState(() =>
     formatDateText(game?.startsAt ? formatBakuDateKey(new Date(game.startsAt)) : template?.startsAt ? repeatDateKey(template.startsAt, today) : today, 'dd.mm.yyyy'),
   )
   const [timeFormat, setTimeFormat] = useState<TimeFormat>('24h')
   const [timeText, setTimeText] = useState(() =>
-    base?.startsAt ? formatTimeText(formatBakuTime(base.startsAt) ?? '', '24h') : '',
+    base?.startsAt ? (formatBakuTime(base.startsAt) ?? '') : '',
   )
   const date = parseDateText(dateText, dateFormat) ?? ''
   const time = parseTimeText(timeText, timeFormat) ?? ''
@@ -263,8 +308,38 @@ export function GameForm({
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
 
-  // "Oyunu dərc et" stays disabled until every required field has a value; formats are checked on submit.
-  const complete = Boolean(hostPhone.trim() && venue && dateText.trim() && timeText.trim())
+  // Named beside the button, in the form's order; formats are checked on submit.
+  const missing = [!venue && 'meydança', !dateText.trim() && 'tarix', !timeText.trim() && 'saat', !hostPhone.trim() && 'telefon nömrəsi'].filter(Boolean)
+
+  /** The game as its card will show it, straight from the fields. */
+  const defaultTitle = `${SPORT_LABELS[sport]} oyunu`
+  const cover =
+    game && game.sport === sport && venue?.id === game.venue.id
+      ? game.coverImage
+      : { thumbnailUrl: venue?.imageUrl ?? SPORT_META[sport].image, fullUrl: '', fallbackUrl: SPORT_META[sport].image }
+  const preview: GameCardData = {
+    id: 'preview',
+    title: title.trim() || defaultTitle,
+    sport,
+    sportLabel: SPORT_LABELS[sport],
+    level,
+    levelLabel: LEVEL_LABELS[level],
+    // No ids: nothing in the preview is a link.
+    venue: { ...(venue ?? NO_VENUE), id: null },
+    district: venue?.district ?? null,
+    startsAt: null,
+    dateLabel: date ? formatBakuShortDate(`${date}T12:00:00${BAKU_UTC_OFFSET}`) : 'Tarix',
+    timeLabel: time || 'Saat',
+    relativeTimeLabel: '',
+    currentCount,
+    maxCount,
+    remainingSpots: maxCount - currentCount,
+    status: 'open',
+    teams: { home: homeTeam ? { id: homeTeam, name: sideLabels.home } : null, away: awayTeam ? { id: awayTeam, name: sideLabels.away } : null },
+    coverImageUrl: cover.thumbnailUrl,
+    coverImage: cover,
+    host: { id: null, name: user.fullName, initials: user.initials, avatarUrl: user.avatarUrl },
+  }
 
   function chooseSport(next: string) {
     setSport(next)
@@ -316,7 +391,7 @@ export function GameForm({
   }
 
   function tidyTime() {
-    if (time) setTimeText(formatTimeText(time, timeFormat))
+    if (time) setTimeText(time)
     const problem = timeText.trim() ? timeError() : undefined
     if (problem) setErrors((current) => ({ ...current, time: problem }))
   }
@@ -347,7 +422,7 @@ export function GameForm({
   function validate(): Errors {
     const found: Errors = {}
     if (!normalizePhone(`${PHONE_PREFIX}${hostPhone}`)) {
-      found.hostPhone = hostPhone.trim() ? PHONE_ERROR : 'Host telefon nömrəsi tələb olunur.'
+      found.hostPhone = hostPhone.trim() ? PHONE_ERROR : 'Telefon nömrənizi yazın.'
     }
     if (!venue?.id) found.venue = 'Meydança seçin.'
     if (parseGroupLink(groupLink) === undefined) found.groupLink = GROUP_LINK_ERROR
@@ -446,84 +521,39 @@ export function GameForm({
 
   const formBody = (
     // shortcut: only reloads, closing the tab and typed URLs ask before losing the form; in-app links don't (Next has no navigation guard), add one if hosts complain.
-    <form className={styles.form} onSubmit={submit} onChange={() => setDirty(true)} noValidate>
+    <form className={`${styles.gameForm} sport-page`} data-sport={sport} onSubmit={submit} onChange={() => setDirty(true)} noValidate>
       <div className={styles.main}>
-        <section className={styles.section} aria-labelledby="host-section">
-          <h2 id="host-section" className={styles.sectionTitle}>
-            Host məlumatları
+        <section className={styles.section} aria-labelledby="sport-section">
+          <h2 id="sport-section" className={styles.sectionTitle}>
+            İdman növü
           </h2>
-          <div className={form.row}>
-            <div className={form.field}>
-              <label htmlFor={ids.name} className={form.labelSmall}>
-                Ad Soyad (Host)
+          <div className={styles.choices} role="radiogroup" aria-labelledby="sport-section">
+            {SPORT_ORDER.map((value) => (
+              <label key={value} data-sport={value} className={`${styles.choice} ${styles.sportChoice}`}>
+                <input type="radio" name="sport" value={value} checked={sport === value} onChange={() => chooseSport(value)} />
+                <span className={styles.sportIcon}>
+                  <SportIcon sport={value} size={32} />
+                </span>
+                <span className={styles.choiceLabel}>{SPORT_LABELS[value]}</span>
               </label>
-              <input id={ids.name} className={`${form.input} ${form.inputCompact}`} value={user.fullName} readOnly />
-            </div>
-            <div className={form.field}>
-              <label htmlFor={ids.phone} className={form.labelSmall}>
-                Host telefon nömrəsi
-              </label>
-              <PhoneInput
-                id={ids.phone}
-                compact
-                value={hostPhone}
-                onChange={(value) => {
-                  setHostPhone(value)
-                  if (errors.hostPhone) setErrors((current) => ({ ...current, hostPhone: undefined }))
-                }}
-                required
-                invalid={invalid('hostPhone')}
-                describedBy={[phoneNote === 'none' ? '' : `${ids.phone}-note`, describe('hostPhone', ids.phone)]
-                  .filter(Boolean)
-                  .join(' ')}
-              />
-              <PhoneProfileNote
-                id={`${ids.phone}-note`}
-                source={phoneNote}
-                save={savePhone}
-                onSaveChange={setSavePhone}
-              />
-              {fieldError('hostPhone', ids.phone)}
-            </div>
+            ))}
           </div>
+          <p className={styles.notice} role="status">
+            {sportNotice}
+          </p>
         </section>
 
-        <section className={styles.section} aria-labelledby="game-section">
-          <h2 id="game-section" className={styles.sectionTitle}>
-            Oyun məlumatları
+        <section className={styles.section} aria-labelledby="place-section">
+          <h2 id="place-section" className={styles.sectionTitle}>
+            Yer və vaxt
           </h2>
-
-          <fieldset className={form.field}>
-            <legend className={form.labelSmall} style={{ marginBottom: 8 }}>
-              İdman növü
-            </legend>
-            <div className={styles.choices}>
-              {SPORT_ORDER.map((value) => (
-                <label key={value} data-sport={value} className={`${styles.choice} ${styles.sportChoice}`}>
-                  <input
-                    type="radio"
-                    name="sport"
-                    value={value}
-                    checked={sport === value}
-                    onChange={() => chooseSport(value)}
-                  />
-                  <span className={styles.sportIcon}>
-                    <SportIcon sport={value} size={26} />
-                  </span>
-                  <span className={styles.choiceLabel}>{SPORT_LABELS[value]}</span>
-                </label>
-              ))}
-            </div>
-            <p className={styles.notice} role="status">
-              {sportNotice}
-            </p>
-          </fieldset>
-
           <VenuePicker
             sport={sport}
+            recent={recentVenues.filter((recent) => venueOffers(recent, sport))}
             value={venue}
             onChange={(next) => {
               setVenue(next)
+              setDirty(true)
               setErrors((current) => ({ ...current, venue: undefined }))
             }}
             error={errors.venue}
@@ -531,7 +561,7 @@ export function GameForm({
           />
 
           <div className={form.row}>
-            {/* Typed text fields with a format picker; the button (or a click in the field) opens a popover. */}
+            {/* One tap for the usual answers; any other date or time is typed, or picked from the popover. */}
             <div className={form.field}>
               <div className={styles.labelRow}>
                 <label htmlFor={ids.date} className={form.labelSmall}>
@@ -551,6 +581,19 @@ export function GameForm({
                   </select>
                 </span>
               </div>
+              <QuickPicks
+                label="Yaxın günlər"
+                value={date}
+                options={Array.from({ length: 7 }, (_, index) => {
+                  const day = addDays(today, index)
+                  const [weekday, number] = (formatBakuShortDate(`${day}T12:00:00${BAKU_UTC_OFFSET}`) ?? '').split(', ')
+                  return { value: day, label: String(Number(day.slice(8))), above: ['Bu gün', 'Sabah'][index] ?? weekday, name: `${['Bu gün', 'Sabah'][index] ?? weekday}, ${number}` }
+                })}
+                onPick={(next) => {
+                  setDateText(formatDateText(next, dateFormat))
+                  setErrors((current) => ({ ...current, date: undefined, time: undefined }))
+                }}
+              />
               <div ref={dateField} className={form.inputWrap}>
                 <input
                   id={ids.date}
@@ -615,6 +658,15 @@ export function GameForm({
                   ))}
                 </div>
               </div>
+              <QuickPicks
+                label="Axşam saatları"
+                value={time}
+                options={EVENING.map((value) => ({ value, label: formatTimeText(value, timeFormat), disabled: date !== '' && hasPassed(date, value) }))}
+                onPick={(next) => {
+                  setTimeText(formatTimeText(next, timeFormat))
+                  setErrors((current) => ({ ...current, time: undefined }))
+                }}
+              />
               <div ref={timeField} className={form.inputWrap}>
                 <input
                   id={ids.time}
@@ -661,7 +713,18 @@ export function GameForm({
               {fieldError('time', ids.time)}
             </div>
           </div>
+        </section>
 
+        <section className={styles.section} aria-labelledby="players-section">
+          <h2 id="players-section" className={styles.sectionTitle}>
+            Oyunçular
+          </h2>
+          <QuickPicks
+            label="Komandaların ölçüsü"
+            value={String(maxCount)}
+            options={TEAM_SIZES[sport].map((size) => ({ value: String(size * 2), label: `${size}×${size}`, name: `Hər tərəfdə ${size} nəfər`, disabled: size * 2 < minMaxCount }))}
+            onPick={(next) => changeMaxCount(Number(next))}
+          />
           <div className={styles.counts}>
             <div className={form.field}>
               <label htmlFor={ids.current} className={form.labelSmall}>
@@ -716,7 +779,7 @@ export function GameForm({
                 describedBy={[`${ids.max}-hint`, describe('maxCount', ids.max)].filter(Boolean).join(' ')}
               />
               <p id={`${ids.max}-hint`} className={form.hint}>
-                Hər tərəfdə {maxCount / 2} nəfər · {SPORT_LABELS[sport]} üçün maksimum {sportMax}
+                Hər tərəfdə {maxCount / 2} · ən çox {sportMax}
                 {editing ? ` · ən az ${minMaxCount} (qoşulanlar)` : ''}
               </p>
               {fieldError('maxCount', ids.max)}
@@ -724,12 +787,10 @@ export function GameForm({
           </div>
 
           <fieldset className={form.field}>
-            <legend className={form.labelSmall} style={{ marginBottom: 8 }}>
-              Oyun Səviyyəsi
-            </legend>
+            <legend className={`${form.labelSmall} ${styles.legend}`}>Səviyyə</legend>
             <div className={`${styles.choices} ${styles.levels}`}>
               {LEVEL_OPTIONS.map((option) => (
-                <label key={option.value} className={`${styles.choice} ${styles.levelChoice}`}>
+                <label key={option.value} className={`${styles.choice} ${styles.levelChoice} ${styles.barsChoice}`}>
                   <input
                     type="radio"
                     name="level"
@@ -737,6 +798,7 @@ export function GameForm({
                     checked={level === option.value}
                     onChange={() => setLevel(option.value)}
                   />
+                  <LevelBars level={option.value} />
                   {option.label}
                 </label>
               ))}
@@ -747,7 +809,7 @@ export function GameForm({
           <details className={styles.optional} open={optionalOpen}>
             <summary className={styles.optionalSummary}>Komandalar və oyunçular (istəyə bağlı)</summary>
             <fieldset className={form.field}>
-              <legend className={form.labelSmall} style={{ marginBottom: 8 }}>
+              <legend className={`${form.labelSmall} ${styles.legend}`}>
                 Komandalar
               </legend>
               {clubsOfSport.length === 0 ? (
@@ -815,7 +877,7 @@ export function GameForm({
 
             {!editing && (
               <fieldset className={form.field}>
-                <legend className={form.labelSmall} style={{ marginBottom: 8 }}>
+                <legend className={`${form.labelSmall} ${styles.legend}`}>
                   Oyunçular
                 </legend>
                 <TeamSheet
@@ -861,45 +923,99 @@ export function GameForm({
               </fieldset>
             )}
           </details>
+        </section>
 
-          <div className={form.field}>
-            <label htmlFor={ids.title} className={form.labelSmall}>
-              Oyunun adı (istəyə bağlı)
-            </label>
-            <input
-              id={ids.title}
-              className={`${form.input} ${form.inputCompact}`}
-              maxLength={120}
-              placeholder={`məs. Cümə axşamı 5-ə-5 — boş qalsa “${SPORT_LABELS[sport]} oyunu”`}
-              value={title}
-              onChange={(event) => setTitle(event.target.value)}
-            />
+        <section className={styles.section} aria-labelledby="extra-section">
+          <h2 id="extra-section" className={styles.sectionTitle}>
+            Ad və qrup (istəyə bağlı)
+          </h2>
+          <div className={form.row}>
+            <div className={form.field}>
+              <label htmlFor={ids.title} className={form.labelSmall}>
+                Oyunun adı
+              </label>
+              <input
+                id={ids.title}
+                className={`${form.input} ${form.inputCompact}`}
+                maxLength={120}
+                placeholder="məs. Cümə axşamı futbolu"
+                aria-describedby={`${ids.title}-hint`}
+                value={title}
+                onChange={(event) => setTitle(event.target.value)}
+              />
+              <p id={`${ids.title}-hint`} className={form.hint}>
+                Boş qalsa, “{defaultTitle}” olacaq.
+              </p>
+            </div>
+            <div className={form.field}>
+              <label htmlFor={ids.groupLink} className={form.labelSmall}>
+                Qrup linki
+              </label>
+              <input
+                id={ids.groupLink}
+                type="url"
+                inputMode="url"
+                className={`${form.input} ${form.inputCompact}`}
+                placeholder="https://chat.whatsapp.com/…"
+                value={groupLink}
+                onChange={edit('groupLink', setGroupLink)}
+                aria-invalid={invalid('groupLink')}
+                aria-describedby={describe('groupLink', ids.groupLink) ?? `${ids.groupLink}-hint`}
+              />
+              {fieldError('groupLink', ids.groupLink)}
+              <p id={`${ids.groupLink}-hint`} className={form.hint}>
+                WhatsApp və ya Telegram qrupu. Yalnız oyuna qoşulanlar görür.
+              </p>
+            </div>
           </div>
+        </section>
 
-          <div className={form.field}>
-            <label htmlFor={ids.groupLink} className={form.labelSmall}>
-              Qrup linki (istəyə bağlı)
-            </label>
-            <input
-              id={ids.groupLink}
-              type="url"
-              inputMode="url"
-              className={`${form.input} ${form.inputCompact}`}
-              placeholder="https://chat.whatsapp.com/…"
-              value={groupLink}
-              onChange={edit('groupLink', setGroupLink)}
-              aria-invalid={invalid('groupLink')}
-              aria-describedby={describe('groupLink', ids.groupLink) ?? `${ids.groupLink}-hint`}
-            />
-            {fieldError('groupLink', ids.groupLink)}
-            <p id={`${ids.groupLink}-hint`} className={form.hint}>
-              WhatsApp və ya Telegram qrupu. Yalnız oyuna qoşulanlar görür.
+        <section className={styles.section} aria-labelledby="host-section">
+          <h2 id="host-section" className={styles.sectionTitle}>
+            Təşkilatçı
+          </h2>
+          <div className={`${form.row} ${styles.hostRow}`}>
+            <p className={styles.hostName}>
+              <Avatar person={{ name: user.fullName, initials: user.initials, avatarUrl: user.avatarUrl }} size={44} decorative />
+              {user.fullName}
             </p>
+            <div className={form.field}>
+              <label htmlFor={ids.phone} className={form.labelSmall}>
+                Telefon nömrəniz
+              </label>
+              <PhoneInput
+                id={ids.phone}
+                compact
+                value={hostPhone}
+                onChange={(value) => {
+                  setHostPhone(value)
+                  if (errors.hostPhone) setErrors((current) => ({ ...current, hostPhone: undefined }))
+                }}
+                required
+                invalid={invalid('hostPhone')}
+                describedBy={[phoneNote === 'none' ? '' : `${ids.phone}-note`, describe('hostPhone', ids.phone)]
+                  .filter(Boolean)
+                  .join(' ')}
+              />
+              <PhoneProfileNote
+                id={`${ids.phone}-note`}
+                source={phoneNote}
+                save={savePhone}
+                onSaveChange={setSavePhone}
+              />
+              {fieldError('hostPhone', ids.phone)}
+              <p className={form.hint}>Nömrəni yalnız oyuna qoşulanlar görür.</p>
+            </div>
           </div>
         </section>
       </div>
 
-      <div className={styles.submit}>
+      {/* What the form adds up to, beside the button that publishes it; on a phone it is the last look before that. */}
+      <aside className={styles.aside} aria-labelledby="preview-title">
+        <h2 id="preview-title" className={styles.sectionTitle}>
+          Oyunçular belə görəcək
+        </h2>
+        <GameCard game={preview} context="preview" priority />
         {formError && (
           <p className={form.alert} role="alert">
             {formError}
@@ -916,7 +1032,7 @@ export function GameForm({
           // Never disabled for missing fields: pressing it marks and focuses the first one to fill in.
           disabled={pending}
           aria-busy={pending}
-          aria-describedby={complete ? undefined : ids.incomplete}
+          aria-describedby={missing.length > 0 ? ids.incomplete : undefined}
         >
           {editing
             ? pending
@@ -926,14 +1042,12 @@ export function GameForm({
               ? 'Dərc olunur…'
               : 'Oyunu dərc et'}
         </button>
-        {!complete && (
-          <p id={ids.incomplete} className={form.hint}>
-            {editing
-              ? 'Yadda saxlamaq üçün bütün məcburi xanaları doldurun.'
-              : 'Dərc etmək üçün bütün məcburi xanaları doldurun.'}
+        {missing.length > 0 && (
+          <p id={ids.incomplete} className={`${form.hint} ${styles.missing}`}>
+            Qalıb: {missing.join(', ')}
           </p>
         )}
-      </div>
+      </aside>
     </form>
   )
 

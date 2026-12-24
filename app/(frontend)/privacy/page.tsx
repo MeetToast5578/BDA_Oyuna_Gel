@@ -16,12 +16,12 @@ export default function PrivacyPage() {
           bitəndə yalnız qalibin adı oyunun səhifəsində göstərilir.
         </li>
         <li>
-          Host kimi qeyd etdiyin telefon nömrəsi yalnız oyununa qoşulan oyunçulara göstərilir; qoşulmayanlar onu görə
+          Təşkilatçı kimi qeyd etdiyin telefon nömrəsi yalnız oyununa qoşulan oyunçulara göstərilir; qoşulmayanlar onu görə
           bilməz.
         </li>
         <li>
-          Oyuna qoşularkən yazdığın telefon nömrəsini həmin oyunun hostu görür; digər oyunçular onu görə bilməz. Gözləmə
-          siyahısına yazılarkən verdiyin nömrə hosta yalnız sənə yer çatanda görünür.
+          Oyuna qoşularkən yazdığın telefon nömrəsini həmin oyunun təşkilatçısı görür; digər oyunçular onu görə bilməz. Gözləmə
+          siyahısına yazılarkən verdiyin nömrə təşkilatçıya yalnız sənə yer çatanda görünür.
         </li>
         <li>Google ilə daxil olduqda yalnız adın, email ünvanın və Google hesab identifikatorun saxlanılır.</li>
       </ul>

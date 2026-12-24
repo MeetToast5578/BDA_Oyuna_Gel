@@ -92,3 +92,25 @@
     white-space: normal;
   }
 }
+
+/* The older games, under a button that opens them without a request. */
+.rest {
+  border-top: 1px solid var(--color-primary-border-soft);
+}
+
+.rest > summary {
+  display: flex;
+  width: fit-content;
+  margin: 16px auto 0;
+  list-style: none;
+  cursor: pointer;
+}
+
+.rest > summary::-webkit-details-marker {
+  display: none;
+}
+
+.rest[open] > summary > span:first-child,
+.rest:not([open]) > summary > span:last-child {
+  display: none;
+}

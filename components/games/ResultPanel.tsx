@@ -117,7 +117,7 @@ export function ResultPanel({ game }: { game: GameDetail }) {
           <p className={styles.score}>{scoreLine}</p>
           <p className={danger.dangerText}>
             {answer === 'dispute'
-              ? 'Host hesabı yenidən daxil etməli olacaq.'
+              ? 'Təşkilatçı hesabı yenidən daxil etməli olacaq.'
               : 'Təsdiqlənən hesab nəticələrə yazılır və sonra dəyişdirilə bilməz.'}
           </p>
           {error && (

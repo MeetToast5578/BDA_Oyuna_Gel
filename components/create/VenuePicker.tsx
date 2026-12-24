@@ -21,12 +21,15 @@ function matches(venue: Venue, needle: string) {
 export function VenuePicker({
   sport,
   value,
+  recent = [],
   onChange,
   error,
   errorId,
 }: {
   sport: string
   value: Venue | null
+  /** The host's own last venues, one tap each. */
+  recent?: Venue[]
   onChange: (venue: Venue) => void
   error?: string
   errorId: string
@@ -125,6 +128,15 @@ export function VenuePicker({
       <label htmlFor={inputId} className={form.labelSmall}>
         Meydança
       </label>
+      {recent.length > 0 && (
+        <div className={styles.quick} role="group" aria-label="Son meydançalarınız">
+          {recent.map((venue) => (
+            <button key={venue.id} type="button" className={styles.quickPick} aria-pressed={venue.id === value?.id} onClick={() => choose(venue)}>
+              {venue.name}
+            </button>
+          ))}
+        </div>
+      )}
       <div className={`${styles.combo} ${open ? styles.comboOpen : ''}`}>
         <input
           id={inputId}
@@ -137,7 +149,7 @@ export function VenuePicker({
           aria-describedby={describedBy}
           aria-invalid={error ? true : undefined}
           autoComplete="off"
-          placeholder={list === undefined ? 'Meydançalar yüklənir…' : 'Meydança axtar və seç'}
+          placeholder={list === undefined ? 'Meydançalar yüklənir…' : 'Ad, rayon və ya ünvan üzrə axtarın'}
           value={open ? query : (value?.label ?? '')}
           onChange={(event) => {
             setQuery(event.target.value)
@@ -193,7 +205,16 @@ export function VenuePicker({
         )}
       </div>
       <p id={hintId} className={form.hint}>
-        Axtarışdan seç: ad, rayon və ya ünvan yaz
+        {value?.address ? (
+          value.address
+        ) : (
+          <>
+            Siyahıda yoxdur?{' '}
+            <a href="/venues/suggest" target="_blank" rel="noopener noreferrer" className={form.hintLink}>
+              Meydança təklif edin
+            </a>
+          </>
+        )}
       </p>
       {error && (
         <p id={errorId} className={form.fieldError}>

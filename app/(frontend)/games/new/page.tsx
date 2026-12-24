@@ -10,7 +10,7 @@ import { DEFAULT_CITY, formatBakuDateKey, SPORTS } from '@/lib/game-backend'
 import { listFiltersFromSearchParams, sportFromSearchParams } from '@/lib/page-data'
 import { loginHref } from '@/lib/safe-redirect'
 import { getCurrentUser } from '@/lib/session'
-import { getGameDetail, getPayloadClient, listVenues } from '@/lib/game-queries'
+import { getGameDetail, getPayloadClient, listVenues, recentVenueIds } from '@/lib/game-queries'
 import { clubOptions } from '@/lib/teams'
 
 export const metadata: Metadata = { title: 'Yeni oyun yarat' }
@@ -25,8 +25,8 @@ export default function CreateGamePage({ searchParams }: { searchParams: SearchP
         Geri qayıt
       </BackLink>
       <div className={styles.intro}>
-        <h1 className={styles.title}>Yeni Oyun Yarat</h1>
-        <p className={styles.subtitle}>İstədiyiniz idman növünü seçin və oyun təşkil edin.</p>
+        <h1 className={styles.title}>Yeni oyun yarat</h1>
+        <p className={styles.subtitle}>Dərc olunan kimi oyununuz açıq oyunlar siyahısında görünəcək.</p>
       </div>
       <Suspense fallback={<GameFormSkeleton />}>
         <CreateGameForm searchParams={searchParams} />
@@ -48,11 +48,14 @@ async function CreateGameForm({ searchParams }: { searchParams: SearchParams }) 
 
   // "Bu oyunu təkrarla" passes ?from=: only the game's own host gets its settings; anyone else a blank form.
   const fromId = typeof params.from === 'string' && /^[1-9]\d{0,9}$/.test(params.from) ? Number(params.from) : null
-  const [teams, venue, repeated] = await Promise.all([
+  const [teams, venues, recentIds, repeated] = await Promise.all([
     clubOptions(await getPayloadClient(), user.id),
-    venueId ? listVenues(DEFAULT_CITY, null, null).then((venues) => venues.find((candidate) => candidate.id === venueId) ?? null) : null,
+    listVenues(DEFAULT_CITY, null, null),
+    recentVenueIds(user.id),
     fromId ? getGameDetail(fromId, user.id) : null,
   ])
+  const venueOf = (id: string | null) => venues.find((candidate) => candidate.id === id)
+  const venue = venueOf(venueId)
   const template = repeated?.viewer.isHost ? repeated : undefined
   // A venue's own sport wins over none: its first listed sport, unless ?sport= names one it offers.
   const asked = sportFromSearchParams(params)
@@ -67,7 +70,8 @@ async function CreateGameForm({ searchParams }: { searchParams: SearchParams }) 
       user={user}
       today={formatBakuDateKey(new Date())}
       initialSport={sport ?? undefined}
-      initialVenue={venue ?? undefined}
+      initialVenue={venue}
+      recentVenues={recentIds.flatMap((id) => venueOf(id) ?? [])}
       template={template}
       teams={teams}
     />

@@ -294,7 +294,7 @@ function PlayersList({
       {list.canMarkAttendance && (
         <p className={styles.others}>Kim gəldi? Qeyd edin: oyunçuların profilində etibarlılıq kimi görünür. Bir həftə ərzində dəyişmək olar.</p>
       )}
-      {list.others > 0 && <p className={styles.others}>+{list.others} nəfər hostla birlikdə gəlir</p>}
+      {list.others > 0 && <p className={styles.others}>+{list.others} nəfər təşkilatçı ilə birlikdə gəlir</p>}
       <ConfirmDialog
         open={removing !== null}
         onClose={() => setRemoving(null)}

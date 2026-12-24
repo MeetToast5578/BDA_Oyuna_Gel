@@ -269,38 +269,50 @@ function FieldSkeleton({ labelWidth = 90, height = 40 }: { labelWidth?: number; 
 
 /** The create/edit form's cards, while the session and (when editing) the game load. */
 export function GameFormSkeleton() {
+  const picks = (count: number) => (
+    <div className={formStyles.quick}>
+      {Array.from({ length: count }, (_, index) => (
+        <Bone key={index} style={{ flex: 1, height: 48, borderRadius: 10 }} />
+      ))}
+    </div>
+  )
   return (
-    <div className={formStyles.form} aria-busy="true">
+    <div className={formStyles.gameForm} aria-busy="true">
       <div className={formStyles.main}>
         <div className={formStyles.section}>
-          <div className={form.row}>
-            <FieldSkeleton labelWidth={100} />
-            <FieldSkeleton labelWidth={130} />
+          <Bone className={sk.line} style={{ width: 100, height: 14 }} />
+          <div className={formStyles.choices}>
+            {[0, 1, 2].map((index) => (
+              <Bone key={index} style={{ height: 98, borderRadius: 'var(--radius-lg)' }} />
+            ))}
           </div>
         </div>
         <div className={formStyles.section}>
-          <div className={form.field}>
-            <Bone className={sk.line} style={{ width: 80, height: 13 }} />
-            <div className={formStyles.choices}>
-              {[0, 1, 2].map((index) => (
-                <Bone key={index} style={{ height: 88, borderRadius: 'var(--radius-lg)' }} />
-              ))}
-            </div>
-          </div>
+          <Bone className={sk.line} style={{ width: 90, height: 14 }} />
           <FieldSkeleton labelWidth={70} />
           <div className={form.row}>
-            <FieldSkeleton labelWidth={50} />
-            <FieldSkeleton labelWidth={50} />
+            {[7, 5].map((count) => (
+              <div key={count} className={form.field}>
+                {picks(count)}
+                <FieldSkeleton labelWidth={50} />
+              </div>
+            ))}
           </div>
+        </div>
+        <div className={formStyles.section}>
+          <Bone className={sk.line} style={{ width: 90, height: 14 }} />
+          {picks(4)}
           <div className={formStyles.counts}>
             <FieldSkeleton labelWidth={140} />
             <FieldSkeleton labelWidth={150} />
           </div>
-          <FieldSkeleton labelWidth={110} />
-          <FieldSkeleton labelWidth={150} />
         </div>
       </div>
-      <Bone className={sk.block} style={{ height: 52 }} />
+      <div className={formStyles.aside}>
+        <Bone className={sk.line} style={{ width: 180, height: 14 }} />
+        <GameCardSkeleton />
+        <Bone className={sk.block} style={{ height: 52 }} />
+      </div>
     </div>
   )
 }

@@ -18,7 +18,6 @@ import {
   normalizeGameRecord,
   normalizePhone,
   normalizeVenue,
-  venueImageUrl,
   rankFeatured,
   toGameCard,
   toPlayer,
@@ -618,7 +617,7 @@ export async function createGame(host: { id: number; phoneNumber?: string | null
 
   // The design reveals this number to players after they join ("Bir addım qaldı").
   const contactPhone = input.contactPhone ?? normalizePhone(host.phoneNumber)
-  if (!contactPhone) return { ok: false, code: 'PHONE_REQUIRED', message: 'Host telefon nömrəsi tələb olunur.' }
+  if (!contactPhone) return { ok: false, code: 'PHONE_REQUIRED', message: 'Təşkilatçının telefon nömrəsi tələb olunur.' }
   const clubs = await clubsError(payload, input)
   if (clubs) return clubs
 
@@ -727,7 +726,7 @@ export async function updateGame(gameId: number, input: CreateGameInput): Promis
   if (venue.sportTypes?.length && !venue.sportTypes.includes(input.sport as (typeof venue.sportTypes)[number])) {
     return { ok: false, code: 'VENUE_SPORT_MISMATCH', message: 'Bu meydançada seçilmiş idman növü oynanmır.' }
   }
-  if (!input.contactPhone) return { ok: false, code: 'PHONE_REQUIRED', message: 'Host telefon nömrəsi tələb olunur.' }
+  if (!input.contactPhone) return { ok: false, code: 'PHONE_REQUIRED', message: 'Təşkilatçının telefon nömrəsi tələb olunur.' }
   const clubs = await clubsError(payload, input)
   if (clubs) return clubs
 
@@ -889,7 +888,6 @@ async function findVenues(city: string) {
 export async function listVenuePages(city: string) {
   return (await findVenues(city)).map((doc) => ({
     ...normalizeVenue(doc),
-    imageUrl: venueImageUrl(doc),
     description: typeof doc.description === 'string' && doc.description.trim() ? doc.description.trim() : null,
     phone: doc.phone || null,
     bookingUrl: doc.bookingUrl || null,
@@ -901,6 +899,15 @@ export async function listVenuePages(city: string) {
 /** One venue's page; null when there is no such venue in the city. Read from the same cached list. */
 export async function getVenuePage(id: number, city = DEFAULT_CITY) {
   return (await listVenuePages(city)).find((venue) => venue.id === String(id)) ?? null
+}
+
+/** The venues a host last created games at, newest first: one-tap choices on the create form. */
+export async function recentVenueIds(hostId: number) {
+  const db = ((await getPayloadClient()).db as unknown as PostgresAdapter).drizzle
+  const { rows } = await db.execute<{ id: number }>(sql`
+    SELECT arena_id AS id FROM games WHERE host_id = ${hostId} AND arena_id IS NOT NULL
+    GROUP BY arena_id ORDER BY max(created_at) DESC LIMIT 3`)
+  return rows.map((row) => String(row.id))
 }
 
 /** Venue picker options. Venues without sport types listed are offered for every sport. */

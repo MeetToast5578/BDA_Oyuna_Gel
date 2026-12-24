@@ -194,7 +194,7 @@ async function GameDetailContent({ params, searchParams }: Props) {
         )}
       </div>
 
-      <aside className={`${styles.column} ${styles.aside}`} aria-label="Host və qoşulma">
+      <aside className={`${styles.column} ${styles.aside}`} aria-label="Təşkilatçı və qoşulma">
         <section className={styles.panel} aria-labelledby="host-title">
           <h2 id="host-title" className={styles.panelLabel}>
             Host
@@ -221,7 +221,7 @@ async function GameDetailContent({ params, searchParams }: Props) {
                 </p>
               ) : (
                 <a className={styles.phone} href={`tel:${host.phone}`}>
-                  <span className="visually-hidden">Hostun nömrəsi:</span>
+                  <span className="visually-hidden">Təşkilatçının nömrəsi:</span>
                   {formatPhone(host.phone)}
                 </a>
               )}
@@ -229,7 +229,7 @@ async function GameDetailContent({ params, searchParams }: Props) {
                 {game.viewer.isHost
                   ? 'Oyunu siz yaratmısınız · Bu nömrə qoşulan oyunçulara görünür'
                   : upcoming
-                    ? 'Oyunu yaradıb · Oyuna gələcəyinizi təsdiq etmək üçün host ilə əlaqə saxlayın'
+                    ? 'Oyunu yaradıb · Oyuna gələcəyinizi təsdiq etmək üçün təşkilatçı ilə əlaqə saxlayın'
                     : 'Oyunu təşkil edib'}
               </p>
             </>

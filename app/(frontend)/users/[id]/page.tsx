@@ -150,8 +150,9 @@ async function PublicProfileContent({ params }: Props) {
       )}
 
       <RecordPanel record={profile.record} clubs={profile.clubs} emptyClubs={`${profile.firstName} heç bir komandada deyil.`} />
-      <EloPanel elo={profile.elo} emptyText={`${profile.firstName} hələ təsdiqlənmiş hesabı olan oyun oynamayıb.`} />
-      <GameHistory history={profile.history} emptyText={`${profile.firstName} hələ oyun oynamayıb.`} />
+      {/* The panels above already say when there is nothing yet. */}
+      {profile.elo.length > 0 && <EloPanel elo={profile.elo} />}
+      {profile.history.length > 0 && <GameHistory history={profile.history} />}
 
       {/* Its own boundary, so the session lookup never holds up the profile. */}
       <Suspense fallback={null}>

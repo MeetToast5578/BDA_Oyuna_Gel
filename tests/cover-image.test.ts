@@ -25,7 +25,7 @@ describe.skipIf(!process.env.DATABASE_URL)('venue photo as game cover (Postgres)
     const config = (await import('@/payload.config')).default
     payload = await getPayload({ config })
 
-    const file = await readFile('public/images/game-football-1-7880cc.png')
+    const file = await readFile('public/images/game-tennis-2-7880cc.png')
     const upload = (name: string) =>
       payload.create({
         collection: 'media',
@@ -99,11 +99,11 @@ describe.skipIf(!process.env.DATABASE_URL)('venue photo as game cover (Postgres)
 
     expect(game).not.toBeNull()
     // Not the sport's default picture, which is what every game fell back to before.
-    expect(game!.coverImageUrl).not.toBe('/images/game-football-1-7880cc.png')
+    expect(game!.coverImageUrl).not.toBe('/images/arenas/inter-arena.png')
     expect(game!.coverImageUrl).toContain(`venue-${suffix}`)
     // The venue photo is served through the same generated renditions as a game's own cover.
     expect(game!.coverImage.thumbnailUrl).toContain('.webp')
-    expect(game!.coverImage.fallbackUrl).toBe('/images/game-football-1-7880cc.png')
+    expect(game!.coverImage.fallbackUrl).toBe('/images/arenas/inter-arena.png')
   })
 
   it("prefers the game's own cover over the venue photo", async () => {

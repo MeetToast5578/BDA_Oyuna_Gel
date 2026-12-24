@@ -1,7 +1,8 @@
 import { ImageResponse } from 'next/og'
 
-import { IMAGE_FONT_FAMILY, IMAGE_FONTS } from '@/lib/card-fonts'
+import { IMAGE_FONTS } from '@/lib/card-fonts'
 import { getGameDetail } from '@/lib/game-queries'
+import { ballImage, shareFrame } from '@/lib/share-image'
 
 export const alt = 'OyunaGəl oyunu'
 export const size = { width: 1200, height: 630 }
@@ -9,11 +10,13 @@ export const contentType = 'image/png'
 
 /**
  * The card WhatsApp and other apps show for a shared game link: what, when, where and how many
- * spots are left, so the message alone is enough to decide. Colours are the site's tokens.
+ * spots are left, so the message alone is enough to decide, in the sport's colour with its ball.
  */
 export default async function Image({ params }: { params: Promise<{ id: string }> }) {
   const gameId = Number((await params).id)
   const game = Number.isSafeInteger(gameId) && gameId > 0 ? await getGameDetail(gameId, null) : null
+
+  const ball = game && (await ballImage(game.sport, 400))
 
   const spots = !game
     ? null
@@ -27,29 +30,21 @@ export default async function Image({ params }: { params: Promise<{ id: string }
 
   return new ImageResponse(
     (
-      <div
-        style={{
-          width: '100%',
-          height: '100%',
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'space-between',
-          padding: 72,
-          background: '#3525cd',
-          color: '#ffffff',
-          fontFamily: IMAGE_FONT_FAMILY,
-          fontWeight: 500,
-        }}
-      >
-        <div style={{ display: 'flex', fontSize: 34, opacity: 0.85 }}>
+      <div style={shareFrame(game?.sport)}>
+        {ball && (
+          // eslint-disable-next-line @next/next/no-img-element -- drawn into a picture, not a page
+          <img src={ball} alt="" width={300} height={300} style={{ position: 'absolute', right: 40, top: 120 }} />
+        )}
+        <div style={{ display: 'flex', fontSize: 34 }}>
           {game ? `OyunaGəl · ${game.sportLabel} · ${game.levelLabel}` : 'OyunaGəl'}
         </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-          <div style={{ display: 'flex', fontSize: 76, lineHeight: 1.1, fontWeight: 700 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 20, maxWidth: 740 }}>
+          {/* `block` is what lets a very long title end in "…". */}
+          <div style={{ display: 'block', lineClamp: 3, fontSize: 68, lineHeight: 1.1, fontWeight: 700 }}>
             {game?.title ?? 'Bakıda açıq oyunlar'}
           </div>
           {game && (
-            <div style={{ display: 'flex', fontSize: 40, opacity: 0.9 }}>
+            <div style={{ display: 'flex', fontSize: 40 }}>
               {[game.dateLabel, game.timeLabel, game.venue.name].filter(Boolean).join(' · ')}
             </div>
           )}
@@ -62,7 +57,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
               padding: '14px 28px',
               borderRadius: 999,
               background: '#ffffff',
-              color: '#3525cd',
+              color: '#0b003a',
               fontSize: 36,
               fontWeight: 700,
             }}

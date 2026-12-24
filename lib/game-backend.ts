@@ -32,9 +32,9 @@ export const SPORT_META: Record<
     durationMinutes: number
   }
 > = {
-  football: { label: 'Futbol', iconKey: 'football', image: '/images/game-football-1-7880cc.png', maxPlayers: 22, defaultPlayers: 10, durationMinutes: 90 },
+  football: { label: 'Futbol', iconKey: 'football', image: '/images/arenas/inter-arena.png', maxPlayers: 22, defaultPlayers: 10, durationMinutes: 90 },
   basketball: { label: 'Basketbol', iconKey: 'basketball', image: '/images/game-basketball-1-4a0ddf.png', maxPlayers: 10, defaultPlayers: 10, durationMinutes: 60 },
-  tennis: { label: 'Tennis', iconKey: 'tennis', image: '/images/game-tennis-1-3ee73d.png', maxPlayers: 4, defaultPlayers: 4, durationMinutes: 90 },
+  tennis: { label: 'Tennis', iconKey: 'tennis', image: '/images/game-tennis-2-7880cc.png', maxPlayers: 4, defaultPlayers: 4, durationMinutes: 90 },
 }
 export const SPORTS = Object.keys(SPORT_META)
 
@@ -296,6 +296,7 @@ export function normalizeVenue(value: unknown) {
     cityLabel,
     coordinates: parseCoordinates(arena?.coordinates),
     sportTypes: Array.isArray(arena?.sportTypes) ? arena.sportTypes.map(String) : [],
+    imageUrl: venueImageUrl(arena),
     // A partner venue (docs/business-model.md); the picker and the venue pages badge it.
     partner: arena?.partner === true,
   }

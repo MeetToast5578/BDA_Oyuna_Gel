@@ -8,9 +8,9 @@ export const metadata: Metadata = { title: 'Əlaqə' }
 
 export default function ContactPage() {
   return (
-    <InfoPage title="Əlaqə" lead="Oyunla bağlı suallar üçün birbaşa hostla əlaqə saxla.">
+    <InfoPage title="Əlaqə" lead="Oyunla bağlı suallar üçün birbaşa təşkilatçı ilə əlaqə saxla.">
       <p>
-        Host-un telefon nömrəsi oyuna qoşulduqdan sonra oyun səhifəsində görünür. <Link href="/games">Açıq oyunlara bax</Link>{' '}
+        Təşkilatçının telefon nömrəsi oyuna qoşulduqdan sonra oyun səhifəsində görünür. <Link href="/games">Açıq oyunlara bax</Link>{' '}
         və sənə uyğun oyunu seç.
       </p>
       <p>

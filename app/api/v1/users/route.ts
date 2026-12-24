@@ -39,7 +39,7 @@ export async function GET(request: Request) {
       const hostId = await getGameHostId(gameId)
       if (hostId === null) return apiError('GAME_NOT_FOUND', 'Oyun tapılmadı.', 404)
       if (hostId !== Number(user.id) && (user as { role?: string }).role !== 'admin') {
-        return apiError('NOT_GAME_HOST', 'Yalnız oyunun hostu bu oyuna dəvət edə bilər.', 403)
+        return apiError('NOT_GAME_HOST', 'Yalnız oyunun təşkilatçısı bu oyuna dəvət edə bilər.', 403)
       }
     }
 

@@ -92,7 +92,8 @@ Returned by the list, featured and detail endpoints.
     "cityLabel": "Bakı",
     "coordinates": { "lat": 40.4, "lng": 49.87 },
     "sportTypes": ["football"],
-    "partner": false
+    "partner": false,
+    "imageUrl": "/images/arenas/aku-arena.png"
   },
   "district": "Nizami",
   "startsAt": "2026-08-02T16:00:00.000Z",
@@ -108,7 +109,7 @@ Returned by the list, featured and detail endpoints.
   "coverImage": {
     "thumbnailUrl": "/api/media/file/cover-480x270.webp",
     "fullUrl": "/api/media/file/cover-1600x900.webp",
-    "fallbackUrl": "/images/game-football-1-7880cc.png"
+    "fallbackUrl": "/images/arenas/inter-arena.png"
   },
   "host": { "id": "4", "name": "Elvin Abbasov", "initials": "EA", "avatarUrl": null }
 }

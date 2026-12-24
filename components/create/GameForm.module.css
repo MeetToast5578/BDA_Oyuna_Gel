@@ -33,7 +33,7 @@
   color: var(--color-muted);
 }
 
-/* One column of full-width cards, with "Oyunu dərc et" underneath. */
+/* The smaller forms that share these styles: one column. */
 .form {
   display: flex;
   flex-direction: column;
@@ -41,10 +41,41 @@
   margin-top: 29px;
 }
 
-.submit {
+/* The game form: questions on the left, the card they add up to and the button on the right, as on the game page. */
+.gameForm {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  align-items: start;
+  gap: 24px;
+  margin-top: 29px;
+}
+
+/* A field focused for its error stops below the floating header, with its label in view. */
+.gameForm :is(input, button, select) {
+  scroll-margin-top: calc(var(--header-height) + 96px);
+}
+
+.aside {
+  position: sticky;
+  top: calc(var(--header-height) + 20px);
   display: flex;
   flex-direction: column;
   gap: 16px;
+  min-width: 0;
+}
+
+.missing {
+  text-align: center;
+}
+
+@media (max-width: 979px) {
+  .gameForm {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .aside {
+    position: static;
+  }
 }
 
 .main {
@@ -54,7 +85,7 @@
   min-width: 0;
 }
 
-/* "Host məlumatları", "Oyun məlumatları": the long form's visible outline, styled like the game page's panel labels. */
+/* "İdman növü", "Yer və vaxt": the long form's visible outline, styled like the game page's panel labels. */
 .sectionTitle {
   margin: 0;
   font-size: 14px;
@@ -70,15 +101,101 @@
   color: var(--color-muted);
 }
 
+.notice:empty {
+  display: none;
+}
+
 .section {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 20px;
   margin: 0;
-  padding: 25px;
-  border: 1px solid var(--color-primary-border);
+  padding: 24px;
+  border: 1px solid var(--color-primary-border-soft);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
+}
+
+.legend {
+  margin-bottom: 8px;
+  padding: 0;
+}
+
+/* One-tap answers above a field: days, evening hours, team sizes, the host's last venues. */
+.quick {
+  display: flex;
+  gap: 6px;
+}
+
+.quickPick {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 48px;
+  padding: 4px 2px;
+  border: 1px solid var(--color-primary-border);
+  border-radius: 10px;
+  background: var(--color-surface);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-heading);
+  overflow-wrap: anywhere;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease,
+    color 0.15s ease,
+    transform 0.2s var(--ease-out);
+}
+
+.quickPick:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--color-primary) 45%, transparent);
+  transform: translateY(-1px);
+}
+
+.quickPick:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.quickPick[aria-pressed='true'] {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: #fff;
+}
+
+.quickPick:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.quickPick:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.quickAbove {
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.hostRow {
+  align-items: start;
+}
+
+.hostName {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-heading);
+  overflow-wrap: anywhere;
 }
 
 /* Sport and level pickers: radio inputs styled as cards / segments. */
@@ -148,8 +265,10 @@
   outline-offset: 2px;
 }
 
+/* As on the sport tabs: a hint of the sport's colour even before it is chosen. */
 .sportChoice {
   padding: 18px 12px;
+  background: linear-gradient(170deg, var(--sport-tint), var(--color-surface) 65%);
 }
 
 .sportIcon {
@@ -189,6 +308,16 @@
   color: var(--color-text);
 }
 
+.barsChoice {
+  flex-direction: row;
+  gap: 8px;
+}
+
+.barsChoice:has(input:checked) {
+  --level-bar: #fff;
+  --level-bar-off: rgba(255, 255, 255, 0.4);
+}
+
 /* "Mən A komandasındayam" is long: two to a row, and tall enough to wrap on a phone. */
 .hostSideChoices {
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -210,7 +339,7 @@
 
 .counts {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 204px));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 20px;
 }
 
@@ -267,10 +396,12 @@
 /* Date and time: a format picker beside the label, a calendar/clock button inside the field. */
 .labelRow {
   display: flex;
+  min-height: 28px;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
 }
+
 
 .pickerButton {
   position: absolute;
@@ -421,7 +552,6 @@
   }
 
   .counts {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
   }
 }
