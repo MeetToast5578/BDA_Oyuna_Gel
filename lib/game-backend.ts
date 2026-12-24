@@ -1,5 +1,6 @@
 // Pure game logic shared by the API routes, collections and tests. No Payload or Next imports here.
 
+import { isCleanName, parseCardUpdate, type CardUpdate } from '@/lib/player-card'
 import { parseInviteEntries, type InviteEntry } from '@/lib/team-logic'
 
 export type AvailabilityStatus = 'open' | 'full' | 'live' | 'finished' | 'cancelled'
@@ -830,7 +831,7 @@ export function profileTabsQuery({ role, when }: { role: ProfileRole; when: Prof
 export const MAX_FULL_NAME_LENGTH = 120
 
 /** Only the keys the request actually sent, so a PATCH never blanks a field it did not mention. */
-export type ProfileUpdate = {
+export type ProfileUpdate = CardUpdate & {
   fullName?: string
   /** null clears the stored number. */
   phone?: string | null
@@ -857,6 +858,7 @@ export function parseProfileUpdate(body: unknown): ParseOk<ProfileUpdate> {
     if (fullName.length > MAX_FULL_NAME_LENGTH) {
       return fail('INVALID_NAME', `Ad və soyad ${MAX_FULL_NAME_LENGTH} simvoldan uzun ola bilməz.`)
     }
+    if (!isCleanName(fullName)) return fail('INVALID_NAME', 'Bu ad uyğun deyil. Real adınızı yazın.')
     update.fullName = fullName
   }
 
@@ -884,6 +886,10 @@ export function parseProfileUpdate(body: unknown): ParseOk<ProfileUpdate> {
     if (typeof data.emailNotifications !== 'boolean') return fail('INVALID_NOTIFICATIONS', 'emailNotifications must be true or false.')
     update.emailNotifications = data.emailNotifications
   }
+
+  const card = parseCardUpdate(data)
+  if (!card.ok) return fail(card.code, card.message)
+  Object.assign(update, card.value)
 
   if (Object.keys(update).length === 0) return fail('NOTHING_TO_UPDATE', 'Dəyişdiriləcək heç nə göndərilmədi.')
   return { ok: true, value: update }

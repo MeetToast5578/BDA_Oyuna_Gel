@@ -38,6 +38,8 @@ export async function cleanUpOldData(db: Db, dryRun = false) {
     notices: await remove(sql`notifications`, sql`created_at < now() - make_interval(days => ${RETENTION.noticesUnreadDays})
          OR (read_at IS NOT NULL AND created_at < now() - make_interval(days => ${RETENTION.noticesReadDays}))`),
     hostPhones: await clear(sql`games`, sql`contact_phone`, sql`contact_phone IS NOT NULL AND scheduled_at < now() - make_interval(days => ${RETENTION.phonesDays})`),
+    // Votes whose game or either player was deleted (their links are set to null, not cascaded).
+    orphanVotes: await remove(sql`mvp_votes`, sql`game_id IS NULL OR voter_id IS NULL OR candidate_id IS NULL`),
     // A group chat is contact details too, kept as long as the phones.
     groupLinks: await clear(sql`games`, sql`group_link`, sql`group_link IS NOT NULL AND scheduled_at < now() - make_interval(days => ${RETENTION.phonesDays})`),
   }

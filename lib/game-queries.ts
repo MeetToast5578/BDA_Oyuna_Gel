@@ -519,7 +519,7 @@ export async function getGamePlayers(gameId: number, viewerId: number | null) {
     payload.find({
       collection: 'game-participants',
       where: { game: { equals: gameId } },
-      select: { user: true, name: true, side: true, attendance: true },
+      select: { user: true, name: true, side: true, attendance: true, phone: true, phoneShared: true },
       populate: CARD_POPULATE,
       sort: 'createdAt',
       depth: 2,
@@ -532,8 +532,10 @@ export async function getGamePlayers(gameId: number, viewerId: number | null) {
   const game = normalizeGameRecord(doc)
   const isViewer = (id: string | null) => id !== null && viewerId !== null && id === String(viewerId)
   const hostSide = docs.map(toPlayer).find((player) => player.id !== null && player.id === game.host.id)?.side ?? 'home'
+  const isHost = isViewer(game.host.id)
   const players = docs
-    .map(toPlayer)
+    // The host can call their players; nobody else gets a number, and an old one given to admins only stays hidden.
+    .map((row) => ({ ...toPlayer(row), phone: isHost && row.phoneShared ? (row.phone ?? null) : null }))
     // The host's spot is the game itself; a stray participant row for them would list them twice.
     .filter((player) => player.id === null || player.id !== game.host.id)
     .map((player) => ({ ...player, you: isViewer(player.id) }))
@@ -547,9 +549,9 @@ export async function getGamePlayers(gameId: number, viewerId: number | null) {
     game: { id: game.id, title: game.title, currentCount: game.currentCount, maxCount: game.maxCount },
     host: { ...game.host, side: hostSide, you: isViewer(game.host.id) },
     // Only the host moves players, and only until kick-off; the sides route enforces the same.
-    canMove: isViewer(game.host.id) && isUpcoming(game.status),
+    canMove: isHost && isUpcoming(game.status),
     // After kick-off, for a week, the host marks who came (lib/attendance.ts enforces the same).
-    canMarkAttendance: isViewer(game.host.id) && attendanceOpen({ status: game.status, scheduledAt: game.startsAt ?? '' }),
+    canMarkAttendance: isHost && attendanceOpen({ status: game.status, scheduledAt: game.startsAt ?? '' }),
     // The clubs' names, where a side has one; the dialog says "A komandası" for an open side.
     sideNames: { home: game.teams.home?.name ?? null, away: game.teams.away?.name ?? null },
     players: players.map((player) => {

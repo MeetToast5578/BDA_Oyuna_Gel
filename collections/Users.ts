@@ -150,6 +150,34 @@ export const Users: CollectionConfig = {
       },
     },
     {
+      // Player card (lib/player-card.ts). Off until the player turns it on: the card puts their name and
+      // photo behind a public QR link. Edited through /api/v1/me like the rest of the profile.
+      name: 'cardEnabled',
+      type: 'checkbox',
+      defaultValue: false,
+    },
+    {
+      name: 'cardPosition',
+      type: 'select',
+      options: [
+        { label: 'Qapıçı', value: 'gk' },
+        { label: 'Müdafiəçi', value: 'def' },
+        { label: 'Yarımmüdafiəçi', value: 'mid' },
+        { label: 'Hücumçu', value: 'fwd' },
+      ],
+    },
+    {
+      name: 'cardNumber',
+      type: 'number',
+      min: 1,
+      max: 99,
+    },
+    {
+      name: 'cardArena',
+      type: 'relationship',
+      relationTo: 'arenas',
+    },
+    {
       // Signing out ends every Google session issued before this moment: the session is a signed token with
       // no server-side record, so this is how a copied cookie stops working. Written by the logout route only.
       name: 'sessionsValidFrom',

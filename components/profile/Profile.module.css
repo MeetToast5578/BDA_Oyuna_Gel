@@ -52,12 +52,24 @@
  * Identity panel. It is also a GameDetail `.panel` (a flex column), and which of two equally specific
  * rules wins depends on stylesheet order, so the overrides are scoped under the grid they sit in.
  */
-.overview > .identity {
+.overview .identity {
   flex-direction: row;
   align-items: flex-start;
   /* Its own height, not the taller stats panel's beside it, so no empty card area. */
   align-self: start;
   gap: 20px;
+}
+
+/* The left column on /users/[id] when the player has a card: identity, then the card. */
+.overviewMain {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+.overviewMain > .identity {
+  align-self: stretch;
 }
 
 .identityText {
@@ -409,7 +421,7 @@
     line-height: 1.2;
   }
 
-  .overview > .identity {
+  .overview .identity {
     flex-direction: column;
     gap: 16px;
   }

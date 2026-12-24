@@ -6,7 +6,7 @@ import { DELETE as dropRoute, POST as waitRoute } from '@/app/api/v1/games/[id]/
 import { POST as joinRoute } from '@/app/api/v1/games/[id]/join/route'
 import { POST as leaveRoute } from '@/app/api/v1/games/[id]/leave/route'
 import { DELETE as removeRoute } from '@/app/api/v1/games/[id]/players/[userId]/route'
-import { getGameDetail } from '@/lib/game-queries'
+import { getGameDetail, getGamePlayers } from '@/lib/game-queries'
 import { type CreateGameInput } from '@/lib/game-backend'
 import { updateGame } from '@/lib/game-queries'
 import { deleteMyAccount } from '@/lib/profile-queries'
@@ -185,6 +185,29 @@ describe.skipIf(!process.env.DATABASE_URL)('the waitlist (Postgres)', () => {
     // The host's side keeps its size: p1 left home, so the newcomer took the side with room.
     expect(after.rows.filter((item) => item.side === 'home')).toHaveLength(2)
     expect(after.rows.filter((item) => item.side === 'away')).toHaveLength(2)
+  })
+
+  it('counts a late leave against someone who joined, not against someone the waitlist put in', async () => {
+    const late = async (key: Key) => (await payload.findByID({ collection: 'users', id: who[key].id, depth: 0, overrideAccess: true })).lateCancellations ?? 0
+    const before = { p1: await late('p1'), w1: await late('w1') }
+    const gameId = await makeGame({ hoursFromNow: 1 })
+    await wait(gameId, 'w1')
+    expect((await leave(gameId, 'p1')).status).toBe(200)
+    expect((await state(gameId)).players).toContain(who.w1.id)
+    expect((await leave(gameId, 'w1')).status).toBe(200)
+    expect({ p1: await late('p1'), w1: await late('w1') }).toEqual({ p1: before.p1 + 1, w1: before.w1 })
+  })
+
+  it("shows the host the number of someone the waitlist put in, unless it was given before hosts could see it", async () => {
+    const gameId = await makeGame()
+    await wait(gameId, 'w1', { name: 'Wait One', phone: '+994502223344' })
+    await payload.create({ collection: 'game-waitlist', overrideAccess: true, data: { game: gameId, user: who.w2.id, name: 'Old', phone: '+994503334455' } })
+    await leave(gameId, 'p1')
+    await leave(gameId, 'p2')
+    const phoneOf = async (key: Key, viewer: Key) => (await getGamePlayers(gameId, who[viewer].id))?.players.find((player) => player.id === String(who[key].id))?.phone
+    expect(await phoneOf('w1', 'host')).toBe('+994502223344')
+    expect(await phoneOf('w1', 'p3')).toBeNull()
+    expect(await phoneOf('w2', 'host')).toBeNull()
   })
 
   it('promotes two different people when two players leave at once', async () => {

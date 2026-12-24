@@ -11,6 +11,9 @@ import section from '@/components/games/GamesSection.module.css'
 import { PublicProfileSkeleton } from '@/components/games/skeletons'
 import styles from '@/components/profile/Profile.module.css'
 import { ProfileIdentity } from '@/components/profile/ProfileIdentity'
+import detail from '@/components/games/GameDetail.module.css'
+import card from '@/components/profile/PlayerCard.module.css'
+import { ReportCard } from '@/components/profile/ReportCard'
 import { EloPanel } from '@/components/profile/EloPanel'
 import { GameHistory } from '@/components/profile/GameHistory'
 import { RecordPanel } from '@/components/profile/RecordPanel'
@@ -74,17 +77,32 @@ async function PublicProfileContent({ params }: Props) {
   return (
     <>
       <div className={`${styles.overview} fade`}>
-        <ProfileIdentity
-          person={profile}
-          headingLevel="h1"
-          facts={
-            profile.reliability && (
-              <li className={styles.reliabilityFact}>
-                Etibarlılıq: {reliabilitySummary(profile.reliability)}
-              </li>
-            )
-          }
-        />
+        {/* The card sits under the identity box, in the room the taller stats panel leaves. */}
+        <div className={styles.overviewMain}>
+          <ProfileIdentity
+            person={profile}
+            headingLevel="h1"
+            facts={
+              profile.reliability && (
+                <li className={styles.reliabilityFact}>
+                  Etibarlılıq: {reliabilitySummary(profile.reliability)}
+                </li>
+              )
+            }
+          />
+          {profile.card && (
+            <section className={detail.panel} aria-labelledby="player-card-title">
+              <h2 id="player-card-title" className={detail.panelLabel}>
+                Oyunçu kartı
+              </h2>
+              <div className={card.preview}>
+                {/* eslint-disable-next-line @next/next/no-img-element -- a generated PNG, never resized by next/image */}
+                <img src={`/api/v1/users/${profile.id}/card`} alt={`${profile.fullName} — OyunaGəl oyunçu kartı`} width={1080} height={1350} />
+              </div>
+              <ReportCard userId={profile.id} />
+            </section>
+          )}
+        </div>
         <ProfileStats
           tiles={[
             { value: profile.stats.totalPlayed, label: 'oynanılan oyun' },

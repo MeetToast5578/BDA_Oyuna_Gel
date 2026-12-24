@@ -53,8 +53,8 @@ export async function joinWaitlist(payload: Payload, gameId: number, userId: num
       const size = await tx.execute<{ n: string }>(sql`SELECT count(*) AS n FROM game_waitlist WHERE game_id = ${gameId}`)
       if (Number(size.rows[0].n) >= MAX_WAITLIST) throw new Rejected('WAITLIST_FULL')
       const inserted = await tx.execute<{ id: number }>(sql`
-        INSERT INTO game_waitlist (game_id, user_id, name, phone, updated_at, created_at)
-        VALUES (${gameId}, ${userId}, ${name}, ${phone}, now(), now())
+        INSERT INTO game_waitlist (game_id, user_id, name, phone, phone_shared, updated_at, created_at)
+        VALUES (${gameId}, ${userId}, ${name}, ${phone}, true, now(), now())
         ON CONFLICT (game_id, user_id) DO NOTHING
         RETURNING id
       `)
