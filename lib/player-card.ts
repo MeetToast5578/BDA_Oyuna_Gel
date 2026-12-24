@@ -22,9 +22,9 @@ export type CardFormat = keyof typeof CARD_FORMATS
 
 /** Played games needed for each level. The level only goes up by playing, never by editing the profile. */
 export const CARD_LEVELS = [
-  { key: 'gold', label: 'Gold', from: 30 },
-  { key: 'silver', label: 'Silver', from: 10 },
-  { key: 'bronze', label: 'Bronze', from: 0 },
+  { key: 'gold', label: 'Qızıl', from: 30 },
+  { key: 'silver', label: 'Gümüş', from: 10 },
+  { key: 'bronze', label: 'Bürünc', from: 0 },
 ] as const
 
 export type CardLevel = (typeof CARD_LEVELS)[number]
@@ -36,6 +36,9 @@ export function gamesToNextLevel(played: number) {
   const next = [...CARD_LEVELS].reverse().find((level) => level.from > played)
   return next ? { label: next.label, games: next.from - played } : null
 }
+
+/** The font size, up to `max`, at which `text` fits `width` on one line of the card (bold letters average 0.6 em). */
+export const fitText = (text: string, width: number, max: number) => Math.min(max, Math.floor(width / (text.length * 0.6)))
 
 // Stems checked inside any word, and short words checked only as a whole word ("sik" must not match "Sikandar").
 const STEMS = ['siktir', 'amciq', 'amcig', 'qehbe', 'pezevenk', 'orospu', 'gotveren', 'blyat', 'blyad', 'pizda', 'fuck', 'bitch', 'nigger']

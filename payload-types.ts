@@ -295,7 +295,7 @@ export interface Team {
    */
   captain?: (number | null) | User;
   /**
-   * Card colour, e.g. #0b5d3b. Dark enough for white text. Leave empty for the normal Bronze/Silver/Gold card.
+   * Card colour, e.g. #0b5d3b. Dark enough for white text. Leave empty for the normal card colours.
    */
   cardColor?: string | null;
   /**

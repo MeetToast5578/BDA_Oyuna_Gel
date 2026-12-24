@@ -47,6 +47,17 @@
   background: var(--color-primary-tint);
 }
 
+/* The drawn card: its sizes are shares of this box's width. */
+.face {
+  container-type: inline-size;
+  width: 100%;
+  max-width: 420px;
+  border-radius: 20px;
+  overflow: hidden;
+  font-family: var(--font-display);
+  box-shadow: 0 18px 40px rgb(11 0 58 / 28%);
+}
+
 .report {
   display: flex;
   flex-wrap: wrap;

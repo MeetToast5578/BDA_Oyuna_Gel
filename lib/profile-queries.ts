@@ -135,6 +135,8 @@ export async function findMyGames(userId: number, query: MyGamesQuery, now = new
  * everything they ever hosted or joined. The upcoming counts match the "Qarşıdakı" lists; the past ones
  * (`hostedPast`, `played`) leave out cancelled games, which nobody played. A host is a participant in
  * their own game, so "joined" means games hosted by someone else (or by a deleted account).
+ * `cardGames` sets the player card's level, so it leaves out games the person was marked absent from
+ * and games nobody else came to: hosting empty games must not earn a level.
  */
 async function gameCounts(payload: Payload, userId: number, now: Date) {
   const at = now.toISOString()
@@ -144,12 +146,17 @@ async function gameCounts(payload: Payload, userId: number, now: Date) {
     hosted_past: string
     joined_upcoming: string
     played: string
+    card_games: string
   }>(sql`
     SELECT g.sport,
       count(*) FILTER (WHERE g.host_id = ${userId} AND g.status = 'scheduled' AND g.scheduled_at > ${at}) AS hosting_upcoming,
       count(*) FILTER (WHERE g.host_id = ${userId} AND g.scheduled_at <= ${at} AND g.status <> 'cancelled') AS hosted_past,
       count(*) FILTER (WHERE g.host_id IS DISTINCT FROM ${userId} AND g.status = 'scheduled' AND g.scheduled_at > ${at}) AS joined_upcoming,
-      count(*) FILTER (WHERE g.host_id IS DISTINCT FROM ${userId} AND g.scheduled_at <= ${at} AND g.status <> 'cancelled') AS played
+      count(*) FILTER (WHERE g.host_id IS DISTINCT FROM ${userId} AND g.scheduled_at <= ${at} AND g.status <> 'cancelled') AS played,
+      count(*) FILTER (WHERE g.scheduled_at <= ${at} AND g.status <> 'cancelled'
+        AND EXISTS (SELECT 1 FROM game_participants p WHERE p.game_id = g.id AND p.user_id = ${userId} AND p.attendance IS DISTINCT FROM 'absent')
+        AND EXISTS (SELECT 1 FROM game_participants p WHERE p.game_id = g.id AND p.user_id IS DISTINCT FROM ${userId} AND p.attendance IS DISTINCT FROM 'absent')
+      ) AS card_games
     FROM games g
     WHERE g.host_id = ${userId} OR EXISTS (SELECT 1 FROM game_participants p WHERE p.game_id = g.id AND p.user_id = ${userId})
     GROUP BY g.sport
@@ -167,6 +174,7 @@ async function gameCounts(payload: Payload, userId: number, now: Date) {
   })
   return {
     counts: { hostingUpcoming: sum('hosting_upcoming'), hostedPast: sum('hosted_past'), joinedUpcoming: sum('joined_upcoming'), played: sum('played') },
+    cardGames: sum('card_games'),
     bySport,
   }
 }
@@ -253,7 +261,7 @@ async function recordAndClubs(payload: Payload, userId: number) {
 /** The signed-in user's own profile: identity, counts and stats in one request. */
 export async function getMyProfile(userId: number, now = new Date()) {
   const payload = await getPayloadClient()
-  const [user, { counts, bySport }, byMonth, results, attended, played] = await Promise.all([
+  const [user, { counts, cardGames, bySport }, byMonth, results, attended, played] = await Promise.all([
     payload.findByID({
       collection: 'users',
       id: userId,
@@ -306,6 +314,8 @@ export async function getMyProfile(userId: number, now = new Date()) {
       playedBySport: bySport,
       /** The last six months, for the activity chart. */
       playedByMonth: byMonth,
+      /** The games that count towards the player card's level. */
+      cardGames,
     },
     /** Games the hosts marked, and how many of them the person came to; null under `RELIABILITY_MIN`. */
     reliability: attended,
@@ -561,7 +571,7 @@ export async function deleteMyAccount(userId: number) {
 export async function getPublicProfile(userId: number, now = new Date()) {
   const payload = await getPayloadClient()
   // All three need only the id, so they go out together rather than the games waiting on the user.
-  const [user, hosting, hostedPast, results, attended, played, { counts, bySport }, byMonth, mvpVotes] = await Promise.all([
+  const [user, hosting, hostedPast, results, attended, played, { counts, cardGames, bySport }, byMonth, mvpVotes] = await Promise.all([
     payload.findByID({
       collection: 'users',
       id: userId,
@@ -620,6 +630,7 @@ export async function getPublicProfile(userId: number, now = new Date()) {
       totalPlayed: bySport.reduce((sum, sport) => sum + sport.playedCount, 0),
       playedBySport: bySport,
       playedByMonth: byMonth,
+      cardGames,
       upcoming: counts.joinedUpcoming + counts.hostingUpcoming,
     },
     elo: played.elo,

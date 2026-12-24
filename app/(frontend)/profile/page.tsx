@@ -126,7 +126,7 @@ async function ProfileContent({ searchParams }: { searchParams: SearchParams }) 
         />
       </div>
 
-      <PlayerCardPanel userId={profile.id} card={profile.card} venues={venues} played={profile.stats.totalPlayed} />
+      <PlayerCardPanel userId={profile.id} card={profile.card} venues={venues} played={profile.stats.cardGames} />
 
       <PendingInvites invites={invites} />
       <WaitlistPanel waitlist={waitlist} />

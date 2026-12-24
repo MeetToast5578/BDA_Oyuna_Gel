@@ -58,7 +58,7 @@ export const Teams: CollectionConfig = {
       type: 'text',
       validate: (value: string | null | undefined) => !value || isHexColor(value) || 'Use a colour like #0b5d3b.',
       admin: {
-        description: 'Card colour, e.g. #0b5d3b. Dark enough for white text. Leave empty for the normal Bronze/Silver/Gold card.',
+        description: 'Card colour, e.g. #0b5d3b. Dark enough for white text. Leave empty for the normal card colours.',
       },
     },
     {

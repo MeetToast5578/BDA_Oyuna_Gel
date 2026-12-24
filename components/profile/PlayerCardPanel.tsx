@@ -124,7 +124,7 @@ export function PlayerCardPanel({
 
           <p className={styles.hint}>
             Səviyyəniz: <strong>{level.label}</strong> ({played} oyun)
-            {next ? ` · ${next.label} üçün ${next.games} oyun qalıb.` : ' · ən yüksək səviyyə.'} Oyun sayını, iştirakı və reytinqi yalnız platforma hesablayır.
+            {next ? ` · ${next.label} üçün ${next.games} oyun qalıb.` : ' · ən yüksək səviyyə.'} Oyun sayını, iştirakı və reytinqi yalnız platforma hesablayır; gəlmədiyiniz və başqa heç kimin oynamadığı oyunlar sayılmır.
           </p>
 
           <div className={styles.actions}>

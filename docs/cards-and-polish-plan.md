@@ -35,7 +35,7 @@
 Test PR 31 (phone menu) on an iPhone and merge it, then merge PR 33 (cards, votes, review fixes). Everything
 below starts from there, so the new work isn't stacked on an unreleased branch.
 
-## Stage 1: the card itself (L)
+## Stage 1: the card itself (L) — built
 
 Direction, rendered with the same `next/og` renderer the site uses: ![mockup](player-card-mockup.png)
 
@@ -94,7 +94,7 @@ players. `getPublicProfile` runs nine reads per player, so it must not be called
 
 | # | Question | Default |
 | --- | --- | --- |
-| D26 | Card direction as in the mockup? | Yes |
+| D26 | Card direction as in the mockup? | Yes. **Approved 24 Dec, built** |
 | D27 | Fair levels may lower some players' level. Apply to everyone? | Yes, before cards are widely shared |
 | D28 | Show each game's MVP publicly? Players were told votes only add to the card's total, so that text changes too | Yes, for games after the change |
 | D20 | "Təşkilatçı" and the plainer home text? | Yes |

@@ -13,6 +13,7 @@ import styles from '@/components/profile/Profile.module.css'
 import { ProfileIdentity } from '@/components/profile/ProfileIdentity'
 import detail from '@/components/games/GameDetail.module.css'
 import card from '@/components/profile/PlayerCard.module.css'
+import { CardFace } from '@/components/profile/CardFace'
 import { ReportCard } from '@/components/profile/ReportCard'
 import { EloPanel } from '@/components/profile/EloPanel'
 import { GameHistory } from '@/components/profile/GameHistory'
@@ -20,8 +21,12 @@ import { RecordPanel } from '@/components/profile/RecordPanel'
 import { ProfileStats, reliabilitySummary } from '@/components/profile/ProfileStats'
 import { buttonClass } from '@/components/ui/button'
 import { Icon } from '@/components/ui/Icon'
+import { cardFacts, cardPhotoUrl } from '@/lib/card-facts'
+import { cardQr } from '@/lib/card-qr'
+import { getPayloadClient } from '@/lib/game-queries'
 import { getPublicProfile } from '@/lib/profile-queries'
 import { getCurrentUser } from '@/lib/session'
+import { cardClubOf } from '@/lib/teams'
 
 type Props = { params: Promise<{ id: string }> }
 
@@ -73,6 +78,8 @@ async function PublicProfileContent({ params }: Props) {
   const profile = await loadProfile((await params).id)
   if (!profile) notFound()
   const games = profile.hostedGames
+  const club = profile.card ? await cardClubOf(await getPayloadClient(), Number(profile.id)) : null
+  const facts = cardFacts(profile, club)
 
   return (
     <>
@@ -90,14 +97,19 @@ async function PublicProfileContent({ params }: Props) {
               )
             }
           />
-          {profile.card && (
+          {facts && (
             <section className={detail.panel} aria-labelledby="player-card-title">
               <h2 id="player-card-title" className={detail.panelLabel}>
                 Oyunçu kartı
               </h2>
-              <div className={card.preview}>
-                {/* eslint-disable-next-line @next/next/no-img-element -- a generated PNG, never resized by next/image */}
-                <img src={`/api/v1/users/${profile.id}/card`} alt={`${profile.fullName} — OyunaGəl oyunçu kartı`} width={1080} height={1350} />
+              <div className={card.face} role="img" aria-label={`${profile.fullName} — OyunaGəl oyunçu kartı, səviyyə: ${facts.level.label}`}>
+                <CardFace
+                  facts={facts}
+                  ball={`/icons/sport-${facts.sport}.webp`}
+                  photo={cardPhotoUrl(profile.avatarUrl)}
+                  logo={club?.logoUrl ?? null}
+                  qr={await cardQr(profile.id)}
+                />
               </div>
               <ReportCard userId={profile.id} />
             </section>

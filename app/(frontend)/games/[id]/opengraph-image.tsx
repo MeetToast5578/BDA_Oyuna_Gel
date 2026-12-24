@@ -1,5 +1,6 @@
 import { ImageResponse } from 'next/og'
 
+import { IMAGE_FONT_FAMILY, IMAGE_FONTS } from '@/lib/card-fonts'
 import { getGameDetail } from '@/lib/game-queries'
 
 export const alt = 'OyunaGəl oyunu'
@@ -36,6 +37,8 @@ export default async function Image({ params }: { params: Promise<{ id: string }
           padding: 72,
           background: '#3525cd',
           color: '#ffffff',
+          fontFamily: IMAGE_FONT_FAMILY,
+          fontWeight: 500,
         }}
       >
         <div style={{ display: 'flex', fontSize: 34, opacity: 0.85 }}>
@@ -69,6 +72,6 @@ export default async function Image({ params }: { params: Promise<{ id: string }
         )}
       </div>
     ),
-    size,
+    { ...size, fonts: IMAGE_FONTS },
   )
 }

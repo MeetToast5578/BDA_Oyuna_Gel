@@ -9,8 +9,8 @@ describe('cardLevel', () => {
   })
 
   it('says how many games are left for the next level, and nothing at the top', () => {
-    expect(gamesToNextLevel(4)).toEqual({ label: 'Silver', games: 6 })
-    expect(gamesToNextLevel(10)).toEqual({ label: 'Gold', games: 20 })
+    expect(gamesToNextLevel(4)).toEqual({ label: 'Gümüş', games: 6 })
+    expect(gamesToNextLevel(10)).toEqual({ label: 'Qızıl', games: 20 })
     expect(gamesToNextLevel(30)).toBeNull()
   })
 })
