@@ -55,7 +55,7 @@ export function joinedEmail(game: EmailGame, ics: string | null): Email {
 export function gameChangedEmail(game: EmailGame): Email {
   return build(
     `Oyun dəyişdi: ${game.title}`,
-    [`Host "${game.title}" oyununun təfərrüatlarını dəyişdi.`, `Vaxt: ${when(game)}`, `Yer: ${where(game)}`],
+    [`Təşkilatçı "${game.title}" oyununun təfərrüatlarını dəyişdi.`, `Vaxt: ${when(game)}`, `Yer: ${where(game)}`],
     { href: `${SITE_URL}/games/${game.id}`, label: 'Oyuna bax' },
   )
 }
@@ -73,7 +73,7 @@ export function gameCancelledEmail(game: EmailGame): Email {
 export function removedFromGameEmail(game: EmailGame): Email {
   return build(
     `Oyundan çıxarıldınız: ${game.title}`,
-    [`Host sizi "${game.title}" oyunundan (${when(game)}, ${game.venue.name}) çıxardı.`, 'Başqa açıq oyunlara baxa bilərsiniz.'],
+    [`Təşkilatçı sizi "${game.title}" oyunundan (${when(game)}, ${game.venue.name}) çıxardı.`, 'Başqa açıq oyunlara baxa bilərsiniz.'],
     { href: `${SITE_URL}/games`, label: 'Açıq oyunlar' },
   )
 }

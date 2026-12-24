@@ -65,7 +65,7 @@ export function TeamSheet({
               {Array.from({ length: guestsOn(side) }, (_, index) => (
                 <li key={`guest-${index}`} className={styles.slot}>
                   <span className={styles.name}>Hesabsız oyunçu</span>
-                  <span className={styles.tag}>hostla</span>
+                  <span className={styles.tag}>sizinlə</span>
                 </li>
               ))}
               {picked.map(({ player }) => (

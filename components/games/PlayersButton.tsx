@@ -12,6 +12,7 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import form from '@/components/ui/form.module.css'
 import { Icon } from '@/components/ui/Icon'
 import { Modal } from '@/components/ui/Modal'
+import { formatPhone } from '@/lib/phone'
 import { otherSide, type Side } from '@/lib/team-logic'
 import { Avatar, AvatarStack } from './bits'
 import styles from './PlayersButton.module.css'
@@ -277,6 +278,13 @@ function PlayersList({
                         <Icon name="x" size={16} />
                       </button>
                     )}
+                    {player.phone && (
+                      <div className={styles.phone}>
+                        <a href={`tel:${player.phone}`} aria-label={`${player.name}: ${formatPhone(player.phone)} nömrəsinə zəng et`}>
+                          {formatPhone(player.phone)}
+                        </a>
+                      </div>
+                    )}
                   </li>
                 ))}
             </ul>
@@ -286,7 +294,7 @@ function PlayersList({
       {list.canMarkAttendance && (
         <p className={styles.others}>Kim gəldi? Qeyd edin: oyunçuların profilində etibarlılıq kimi görünür. Bir həftə ərzində dəyişmək olar.</p>
       )}
-      {list.others > 0 && <p className={styles.others}>+{list.others} nəfər hostla birlikdə gəlir</p>}
+      {list.others > 0 && <p className={styles.others}>+{list.others} nəfər təşkilatçı ilə birlikdə gəlir</p>}
       <ConfirmDialog
         open={removing !== null}
         onClose={() => setRemoving(null)}
@@ -315,10 +323,14 @@ function PlayerRow({
   toneIndex?: number
   onPick: () => void
 }) {
+  const { card } = person
   const content = (
     <>
-      <Avatar person={person} size={40} toneIndex={toneIndex} decorative />
-      <span className={styles.name}>{person.name}</span>
+      <Avatar person={person} size={40} toneIndex={toneIndex} level={card?.level.key} decorative />
+      <span className={styles.who}>
+        <span className={styles.name}>{person.name}</span>
+        {card && <span className={styles.cardLine}>{[card.level.label, card.position, card.number && `№${card.number}`].filter(Boolean).join(' · ')}</span>}
+      </span>
       {host && <span className={`${styles.tag} ${styles.hostTag}`}>Host</span>}
       {person.you && <span className={`${styles.tag} ${styles.youTag}`}>Siz</span>}
       {/* "Etibarlılıq" at a glance for the host deciding who's coming; the profile has the detail. */}

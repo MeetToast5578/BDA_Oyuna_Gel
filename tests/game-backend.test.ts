@@ -894,6 +894,7 @@ describe('normalizeGameRecord / toGameCard', () => {
         coordinates: { lat: 40.4, lng: 49.87 },
         sportTypes: ['football'],
         partner: false,
+        imageUrl: null,
       },
       district: 'Nərimanov',
       startsAt: inHours(3),
@@ -905,11 +906,11 @@ describe('normalizeGameRecord / toGameCard', () => {
       remainingSpots: 1,
       status: 'open',
       teams: { home: null, away: null },
-      coverImageUrl: '/images/game-football-1-7880cc.png',
+      coverImageUrl: '/images/arenas/inter-arena.png',
       coverImage: {
-        thumbnailUrl: '/images/game-football-1-7880cc.png',
-        fullUrl: '/images/game-football-1-7880cc.png',
-        fallbackUrl: '/images/game-football-1-7880cc.png',
+        thumbnailUrl: '/images/arenas/inter-arena.png',
+        fullUrl: '/images/arenas/inter-arena.png',
+        fallbackUrl: '/images/arenas/inter-arena.png',
       },
       host: { id: '1', name: 'Elvin Məmmədov', initials: 'EM', avatarUrl: '/api/media/file/elvin.png' },
     })
@@ -942,7 +943,7 @@ describe('normalizeGameRecord / toGameCard', () => {
     expect(game.cover).toEqual({
       thumbnailUrl: 'https://cdn.example.com/api/media/file/court-480x270.webp',
       fullUrl: 'https://cdn.example.com/api/media/file/court-1600x900.webp',
-      fallbackUrl: '/images/game-tennis-1-3ee73d.png',
+      fallbackUrl: '/images/game-tennis-2-7880cc.png',
     })
   })
 
@@ -960,7 +961,7 @@ describe('normalizeGameRecord / toGameCard', () => {
       thumbnailUrl: '/api/media/file/inter-480x270.webp',
       fullUrl: '/api/media/file/inter-1600x900.webp',
       // Still the sport default, so a venue photo that 404s degrades to it.
-      fallbackUrl: '/images/game-football-1-7880cc.png',
+      fallbackUrl: '/images/arenas/inter-arena.png',
     })
   })
 
@@ -984,13 +985,13 @@ describe('normalizeGameRecord / toGameCard', () => {
 
   it('ignores a venue photo that has no file and uses the sport default', () => {
     const game = normalizeGameRecord({ ...raw, arena: { ...raw.arena, image: { alt: 'no file yet' } } }, NOW)
-    expect(game.cover.fullUrl).toBe('/images/game-football-1-7880cc.png')
+    expect(game.cover.fullUrl).toBe('/images/arenas/inter-arena.png')
   })
 
   it("uses the venue's public image path when it has no uploaded photo", () => {
     const imagePath = '/images/arenas/inter-arena.png'
     const game = normalizeGameRecord({ ...raw, arena: { ...raw.arena, image: null, imagePath } }, NOW)
-    expect(game.cover).toEqual({ thumbnailUrl: imagePath, fullUrl: imagePath, fallbackUrl: '/images/game-football-1-7880cc.png' })
+    expect(game.cover).toEqual({ thumbnailUrl: imagePath, fullUrl: imagePath, fallbackUrl: '/images/arenas/inter-arena.png' })
 
     const uploaded = normalizeGameRecord({ ...raw, arena: { ...raw.arena, image: venuePhoto, imagePath } }, NOW)
     expect(uploaded.cover.fullUrl).toBe('/api/media/file/inter-1600x900.webp')
@@ -1078,5 +1079,10 @@ describe('partner venue fields', () => {
     expect(normalizeVenue({ id: 1, name: 'Aku Arena', partner: true }).partner).toBe(true)
     expect(normalizeVenue({ id: 2, name: 'Inter Arena', partner: false }).partner).toBe(false)
     expect(normalizeVenue({ id: 3, name: 'Old Arena' }).partner).toBe(false)
+  })
+
+  it("carries the venue's photo, for the preview on the create form", () => {
+    expect(normalizeVenue({ id: 1, name: 'Aku Arena', imagePath: '/images/arenas/aku-arena.png' }).imageUrl).toBe('/images/arenas/aku-arena.png')
+    expect(normalizeVenue({ id: 2, name: 'Inter Arena' }).imageUrl).toBeNull()
   })
 })

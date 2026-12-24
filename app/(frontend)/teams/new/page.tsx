@@ -22,7 +22,7 @@ export default function NewTeamPage({ searchParams }: { searchParams: SearchPara
         Geri qayıt
       </BackLink>
       <div className={styles.intro}>
-        <h1 className={styles.title}>Yeni Komanda Yarat</h1>
+        <h1 className={styles.title}>Yeni komanda yarat</h1>
         <p className={styles.subtitle}>Komandanın adını və idman növünü seçin. Sonra dostlarınızı dəvət edə bilərsiniz.</p>
       </div>
       <Suspense fallback={<p className={styles.subtitle}>Yüklənir…</p>}>

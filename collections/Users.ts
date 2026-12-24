@@ -1,6 +1,7 @@
 import { APIError, type CollectionConfig, type FieldAccess } from 'payload'
 import { jwtVerify } from 'jose'
 
+import { invalidateGamesCache } from '../lib/cache-tags'
 import { isAdmin, isAdminOrSelf } from './access'
 
 const MIN_PASSWORD_LENGTH = 8
@@ -35,6 +36,13 @@ export const Users: CollectionConfig = {
           }
         }
         return args
+      },
+    ],
+    // An admin switching a reported card off, or correcting a name, takes it off every page at once.
+    afterChange: [
+      ({ doc, previousDoc, operation }) => {
+        if (operation === 'update' && (doc.cardEnabled !== previousDoc?.cardEnabled || doc.fullName !== previousDoc?.fullName)) invalidateGamesCache()
+        return doc
       },
     ],
   },
@@ -148,6 +156,34 @@ export const Users: CollectionConfig = {
         readOnly: true,
         description: 'Last-minute cancellations (left a game within 3 hours of kick-off).',
       },
+    },
+    {
+      // Player card (lib/player-card.ts). Off until the player turns it on: the card puts their name and
+      // photo behind a public QR link. Edited through /api/v1/me like the rest of the profile.
+      name: 'cardEnabled',
+      type: 'checkbox',
+      defaultValue: false,
+    },
+    {
+      name: 'cardPosition',
+      type: 'select',
+      options: [
+        { label: 'Qapıçı', value: 'gk' },
+        { label: 'Müdafiəçi', value: 'def' },
+        { label: 'Yarımmüdafiəçi', value: 'mid' },
+        { label: 'Hücumçu', value: 'fwd' },
+      ],
+    },
+    {
+      name: 'cardNumber',
+      type: 'number',
+      min: 1,
+      max: 99,
+    },
+    {
+      name: 'cardArena',
+      type: 'relationship',
+      relationTo: 'arenas',
     },
     {
       // Signing out ends every Google session issued before this moment: the session is a signed token with

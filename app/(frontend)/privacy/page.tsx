@@ -10,9 +10,18 @@ export default function PrivacyPage() {
       <ul>
         <li>Hesabındakı email və telefon nömrəsini yalnız sən və platforma administratorları görə bilər.</li>
         <li>Oyunlarda adın və profil şəklin digər oyunçulara görünür.</li>
+        <li>Oyunçu kartını yalnız özün yandırırsan: o zaman adın, şəklin, mövqen və oyun statistikan açıq kartda görünür: profilində (QR kod onu açır), reytinqdə, ana səhifədə, oyun və komanda səhifələrində. Kartı istənilən vaxt söndürə bilərsən.</li>
         <li>
-          Host kimi qeyd etdiyin telefon nömrəsi yalnız oyununa qoşulan oyunçulara göstərilir; qoşulmayanlar onu görə
+          Oyunun ən yaxşısı (MVP) üçün verdiyin səsi heç kim görmür. 25 dekabr 2026-cı ildən oynanılan oyunlarda səsvermə
+          bitəndə yalnız qalibin adı oyunun səhifəsində göstərilir.
+        </li>
+        <li>
+          Təşkilatçı kimi qeyd etdiyin telefon nömrəsi yalnız oyununa qoşulan oyunçulara göstərilir; qoşulmayanlar onu görə
           bilməz.
+        </li>
+        <li>
+          Oyuna qoşularkən yazdığın telefon nömrəsini həmin oyunun təşkilatçısı görür; digər oyunçular onu görə bilməz. Gözləmə
+          siyahısına yazılarkən verdiyin nömrə təşkilatçıya yalnız sənə yer çatanda görünür.
         </li>
         <li>Google ilə daxil olduqda yalnız adın, email ünvanın və Google hesab identifikatorun saxlanılır.</li>
       </ul>

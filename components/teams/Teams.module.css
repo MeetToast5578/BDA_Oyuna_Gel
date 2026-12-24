@@ -67,6 +67,35 @@
   color: var(--color-primary);
 }
 
+/* Members who made a card, side by side; the rest follow as a list. */
+.squad {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 20px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  perspective: 900px;
+}
+
+.squadMember {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.squadNote {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.squadNote .memberAction {
+  margin-right: 0;
+}
+
 .memberAction {
   flex-shrink: 0;
   margin-right: 12px;
@@ -177,9 +206,10 @@
     padding-inline: 8px;
   }
 
-  /* A long name takes a second line rather than pushing the points out of view. */
+  /* A long name takes a second line, breaking inside a word if it must, rather than pushing the points out of view. */
   .table td:nth-child(2) {
     white-space: normal;
+    overflow-wrap: anywhere;
   }
 }
 
@@ -232,6 +262,13 @@
   text-decoration: none;
 }
 
+.table .person {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 2px 0;
+}
+
 .table a:hover {
   text-decoration: underline;
 }
@@ -272,4 +309,62 @@
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 12px 24px;
+}
+
+/* A club's badge: a shield in its colour. */
+.crest {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 24% 24% 50% 50% / 18% 18% 56% 56%;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--crest, var(--sport-ink)) 82%, #fff), var(--crest, var(--sport-ink)) 60%);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.35);
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--crest-ink, #fff);
+}
+
+.crest img {
+  width: 72%;
+  height: 72%;
+  object-fit: contain;
+}
+
+/* The club list: crest and name, then faces and the record. */
+.clubHead {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.clubFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 12px;
+}
+
+.clubRecord {
+  display: flex;
+  gap: 12px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-muted);
+}
+
+.clubRecord div {
+  display: flex;
+  gap: 4px;
+}
+
+.clubRecord dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-heading);
 }

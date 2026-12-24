@@ -83,7 +83,7 @@ export function LeaveGame({
       >
         <div className={danger.confirm}>
           <p className={danger.dangerText}>
-            Yeriniz digər oyunçulara açılacaq. Gəlməyəcəyinizi hosta da xəbər verməyi unutmayın.
+            Yeriniz digər oyunçulara açılacaq. Gəlməyəcəyinizi təşkilatçıya da xəbər verməyi unutmayın.
           </p>
           {error && (
             <p className={form.alert} role="alert">

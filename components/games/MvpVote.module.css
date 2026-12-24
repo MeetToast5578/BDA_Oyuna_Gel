@@ -1,0 +1,72 @@
+.list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--color-primary-border);
+  border-radius: var(--radius-md);
+  background: var(--color-primary-tint);
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-heading);
+  text-align: left;
+  cursor: pointer;
+}
+
+.choice[aria-pressed='true'] {
+  border-color: var(--color-primary);
+  box-shadow: inset 0 0 0 1px var(--color-primary);
+}
+
+.choice:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+
+.name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.note {
+  margin-top: 12px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--color-text);
+}
+
+/* The status line stays in the page for screen readers, but takes no room until it says something. */
+.note:empty {
+  margin-top: 0;
+}
+
+.inviteActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.winners {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  perspective: 900px;
+}
+
+.winners > li {
+  width: 200px;
+}

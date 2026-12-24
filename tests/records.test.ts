@@ -6,7 +6,8 @@ import type { Payload } from 'payload'
 import { GET as listRoute } from '@/app/api/v1/teams/route'
 import { getMyProfile, getPublicProfile } from '@/lib/profile-queries'
 import { playerRecords, teamRecords } from '@/lib/records'
-import { getTeam, listTeams } from '@/lib/teams'
+import { recentVenueIds } from '@/lib/game-queries'
+import { clubLooks, getTeam, listTeams } from '@/lib/teams'
 
 const HOUR_MS = 60 * 60 * 1000
 const DAY_MS = 24 * HOUR_MS
@@ -181,5 +182,48 @@ describe.skipIf(!process.env.DATABASE_URL)('records and standings (Postgres)', (
     teamIds.push(lonely.id)
     const row = (await listTeams(payload, 'football')).find((team) => team.id === String(lonely.id))
     expect(row?.record).toMatchObject({ played: 0, points: 0, form: [] })
+  })
+
+  it("gives each club its own colours and members' faces for the list, and ignores a colour that isn't one", async () => {
+    await payload.update({ collection: 'teams', id: teamA, overrideAccess: true, data: { cardColor: '#7a0019', members: [u2, u1] } })
+    const looks = await clubLooks(payload, [teamA, teamB])
+    expect(looks.get(teamA)).toMatchObject({ color: '#7a0019', accent: null, logoUrl: null })
+    // In the order they joined, and never another club's.
+    expect(looks.get(teamA)?.members.map((member) => member.id)).toEqual([String(u2), String(u1)])
+    expect(looks.get(teamB)).toMatchObject({ color: null, members: [{ id: String(u2) }] })
+    expect((await clubLooks(payload, [])).size).toBe(0)
+  })
+
+  it("offers a host their own last venues, newest first and each once", async () => {
+    const second = (await payload.create({ collection: 'arenas', overrideAccess: true, data: { name: `Records Arena 2 ${suffix}`, location: 'Bakı', city: 'baku' } })).id
+    const host = async (arena: number) => {
+      const game = await payload.create({
+        collection: 'games',
+        overrideAccess: true,
+        data: {
+          title: `Recent ${suffix}`,
+          sport: 'tennis',
+          level: 'medium',
+          arena,
+          host: u3,
+          scheduledAt: new Date(Date.now() + DAY_MS).toISOString(),
+          maxPlayers: 4,
+          availablePlayers: 3,
+          contactPhone: '+994501234567',
+          status: 'scheduled',
+        },
+      })
+      gameIds.push(game.id)
+    }
+    const u3 = (await payload.create({ collection: 'users', overrideAccess: true, data: { email: `records-${suffix}-three@oyunagel.test`, password: 'records-test-password', fullName: 'Records three' } })).id
+    userIds.push(u3)
+    expect(await recentVenueIds(u3)).toEqual([])
+    await host(second)
+    await host(arenaId)
+    await host(second)
+    await host(arenaId)
+    expect(await recentVenueIds(u3)).toEqual([String(arenaId), String(second)])
+    await payload.delete({ collection: 'games', where: { host: { equals: u3 } }, overrideAccess: true })
+    await payload.delete({ collection: 'arenas', id: second, overrideAccess: true })
   })
 })

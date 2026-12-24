@@ -4,6 +4,7 @@ import type { Payload, Where } from 'payload'
 
 import { attendanceOpen, reliabilityFor, reliabilityPercent } from '@/lib/attendance'
 import { GAMES_CACHE_TAG, invalidateGamesCache } from '@/lib/cache-tags'
+import { cardsFor } from '@/lib/cards'
 import {
   DEFAULT_CITY,
   FEATURED_WINDOW_HOURS,
@@ -17,7 +18,6 @@ import {
   normalizeGameRecord,
   normalizePhone,
   normalizeVenue,
-  venueImageUrl,
   rankFeatured,
   toGameCard,
   toPlayer,
@@ -519,7 +519,7 @@ export async function getGamePlayers(gameId: number, viewerId: number | null) {
     payload.find({
       collection: 'game-participants',
       where: { game: { equals: gameId } },
-      select: { user: true, name: true, side: true, attendance: true },
+      select: { user: true, name: true, side: true, attendance: true, phone: true, phoneShared: true },
       populate: CARD_POPULATE,
       sort: 'createdAt',
       depth: 2,
@@ -532,29 +532,37 @@ export async function getGamePlayers(gameId: number, viewerId: number | null) {
   const game = normalizeGameRecord(doc)
   const isViewer = (id: string | null) => id !== null && viewerId !== null && id === String(viewerId)
   const hostSide = docs.map(toPlayer).find((player) => player.id !== null && player.id === game.host.id)?.side ?? 'home'
+  const isHost = isViewer(game.host.id)
   const players = docs
-    .map(toPlayer)
+    // The host can call their players; nobody else gets a number, and an old one given to admins only stays hidden.
+    .map((row) => ({ ...toPlayer(row), phone: isHost && row.phoneShared ? (row.phone ?? null) : null }))
     // The host's spot is the game itself; a stray participant row for them would list them twice.
     .filter((player) => player.id === null || player.id !== game.host.id)
     .map((player) => ({ ...player, you: isViewer(player.id) }))
-  // "Etibarlılıq" beside each name, so the host sees who tends to turn up; one query for the whole list.
-  const reliabilities = await reliabilityFor(
-    (payload.db as unknown as PostgresAdapter).drizzle,
-    players.flatMap((player) => (player.id ? [Number(player.id)] : [])),
-  )
+  const playerIds = players.flatMap((player) => (player.id ? [Number(player.id)] : []))
+  const [reliabilities, cards] = await Promise.all([
+    // "Etibarlılıq" beside each name, so the host sees who tends to turn up; one query for the whole list.
+    reliabilityFor((payload.db as unknown as PostgresAdapter).drizzle, playerIds),
+    cardsFor(game.host.id ? [Number(game.host.id), ...playerIds] : playerIds, game.sport),
+  ])
+  /** From their player card: level, shirt number and (football) position; null while the card is off. */
+  const cardOf = (id: string | null) => {
+    const card = id ? cards[id]?.card : null
+    return card ? { level: card.level, number: card.number, position: card.position?.label ?? null } : null
+  }
 
   return {
     game: { id: game.id, title: game.title, currentCount: game.currentCount, maxCount: game.maxCount },
-    host: { ...game.host, side: hostSide, you: isViewer(game.host.id) },
+    host: { ...game.host, side: hostSide, you: isViewer(game.host.id), card: cardOf(game.host.id) },
     // Only the host moves players, and only until kick-off; the sides route enforces the same.
-    canMove: isViewer(game.host.id) && isUpcoming(game.status),
+    canMove: isHost && isUpcoming(game.status),
     // After kick-off, for a week, the host marks who came (lib/attendance.ts enforces the same).
-    canMarkAttendance: isViewer(game.host.id) && attendanceOpen({ status: game.status, scheduledAt: game.startsAt ?? '' }),
+    canMarkAttendance: isHost && attendanceOpen({ status: game.status, scheduledAt: game.startsAt ?? '' }),
     // The clubs' names, where a side has one; the dialog says "A komandası" for an open side.
     sideNames: { home: game.teams.home?.name ?? null, away: game.teams.away?.name ?? null },
     players: players.map((player) => {
       const reliability = player.id ? reliabilities.get(Number(player.id)) : undefined
-      return { ...player, reliability: reliability ? { ...reliability, percent: reliabilityPercent(reliability) } : null }
+      return { ...player, card: cardOf(player.id), reliability: reliability ? { ...reliability, percent: reliabilityPercent(reliability) } : null }
     }),
     others: Math.max(0, game.currentCount - players.length - 1),
   }
@@ -609,7 +617,7 @@ export async function createGame(host: { id: number; phoneNumber?: string | null
 
   // The design reveals this number to players after they join ("Bir addım qaldı").
   const contactPhone = input.contactPhone ?? normalizePhone(host.phoneNumber)
-  if (!contactPhone) return { ok: false, code: 'PHONE_REQUIRED', message: 'Host telefon nömrəsi tələb olunur.' }
+  if (!contactPhone) return { ok: false, code: 'PHONE_REQUIRED', message: 'Təşkilatçının telefon nömrəsi tələb olunur.' }
   const clubs = await clubsError(payload, input)
   if (clubs) return clubs
 
@@ -718,7 +726,7 @@ export async function updateGame(gameId: number, input: CreateGameInput): Promis
   if (venue.sportTypes?.length && !venue.sportTypes.includes(input.sport as (typeof venue.sportTypes)[number])) {
     return { ok: false, code: 'VENUE_SPORT_MISMATCH', message: 'Bu meydançada seçilmiş idman növü oynanmır.' }
   }
-  if (!input.contactPhone) return { ok: false, code: 'PHONE_REQUIRED', message: 'Host telefon nömrəsi tələb olunur.' }
+  if (!input.contactPhone) return { ok: false, code: 'PHONE_REQUIRED', message: 'Təşkilatçının telefon nömrəsi tələb olunur.' }
   const clubs = await clubsError(payload, input)
   if (clubs) return clubs
 
@@ -880,7 +888,6 @@ async function findVenues(city: string) {
 export async function listVenuePages(city: string) {
   return (await findVenues(city)).map((doc) => ({
     ...normalizeVenue(doc),
-    imageUrl: venueImageUrl(doc),
     description: typeof doc.description === 'string' && doc.description.trim() ? doc.description.trim() : null,
     phone: doc.phone || null,
     bookingUrl: doc.bookingUrl || null,
@@ -892,6 +899,15 @@ export async function listVenuePages(city: string) {
 /** One venue's page; null when there is no such venue in the city. Read from the same cached list. */
 export async function getVenuePage(id: number, city = DEFAULT_CITY) {
   return (await listVenuePages(city)).find((venue) => venue.id === String(id)) ?? null
+}
+
+/** The venues a host last created games at, newest first: one-tap choices on the create form. */
+export async function recentVenueIds(hostId: number) {
+  const db = ((await getPayloadClient()).db as unknown as PostgresAdapter).drizzle
+  const { rows } = await db.execute<{ id: number }>(sql`
+    SELECT arena_id AS id FROM games WHERE host_id = ${hostId} AND arena_id IS NOT NULL
+    GROUP BY arena_id ORDER BY max(created_at) DESC LIMIT 3`)
+  return rows.map((row) => String(row.id))
 }
 
 /** Venue picker options. Venues without sport types listed are offered for every sport. */

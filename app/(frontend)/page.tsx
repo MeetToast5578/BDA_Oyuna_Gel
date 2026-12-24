@@ -18,7 +18,7 @@ const GAMES_ANCHOR = 'oyunlar'
 /** One row of three cards; "Daha çox" reveals three more at a time. */
 const HOME_PAGE_SIZE = 3
 const GAMES_EYEBROW = 'Açıq oyunlar'
-const GAMES_TITLE = 'Bu gün və sabah üçün qoşula biləcəyin oyunlar'
+const GAMES_TITLE = 'Ən yaxın açıq oyunlar'
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>
 

@@ -6,13 +6,16 @@ import { cache, Suspense } from 'react'
 import { Avatar, SportBadge } from '@/components/games/bits'
 import { BackLink } from '@/components/games/BackLink'
 import styles from '@/components/games/GameDetail.module.css'
+import { PlayerTile } from '@/components/profile/SmallCard'
 import { FormPills, RecordCharts } from '@/components/profile/RecordPanel'
+import { ClubCrest } from '@/components/teams/ClubCrest'
 import { InviteLink, LeaveTeam, RemoveMember, RenameTeam } from '@/components/teams/TeamTools'
 import teams from '@/components/teams/Teams.module.css'
+import { cardsFor } from '@/lib/cards'
 import { getPayloadClient } from '@/lib/game-queries'
 import { getCurrentUser } from '@/lib/session'
 import { SITE_URL } from '@/lib/site-url'
-import { getTeam } from '@/lib/teams'
+import { clubLooks, getTeam } from '@/lib/teams'
 
 type Props = { params: Promise<{ id: string }> }
 
@@ -46,18 +49,37 @@ async function TeamContent({ params }: Props) {
   const team = await loadTeam((await params).id, user?.id ?? null)
   if (!team) notFound()
   const { viewer } = team
+  const [players, looks] = await Promise.all([
+    cardsFor(team.members.map((member) => Number(member.id)), team.sport),
+    clubLooks(await getPayloadClient(), [Number(team.id)]),
+  ])
+  // Whoever made a card stands in the squad; the others keep their row.
+  const members = team.members.map((member) => ({ ...member, player: member.id ? players[member.id] : undefined }))
+  const squad = members.flatMap((member) => (member.player?.card ? [{ ...member, player: member.player }] : []))
+  const others = members.filter((member) => !member.player?.card)
+  const tags = (member: (typeof members)[number]) => (
+    <>
+      {member.isCaptain && <span className={`${teams.tag} ${teams.captainTag}`}>Kapitan</span>}
+      {member.you && <span className={`${teams.tag} ${teams.youTag}`}>Siz</span>}
+    </>
+  )
+  const remove = (member: (typeof members)[number]) =>
+    viewer.isCaptain && !member.you && member.id && <RemoveMember teamId={team.id} userId={member.id} name={member.name} />
   const inviteUrl = team.inviteCode ? `${SITE_URL}/teams/join/${team.inviteCode}` : null
 
   return (
     <div className={`${styles.layout} fade`}>
       <div className={styles.column}>
         <section className={styles.panel} aria-labelledby="team-title">
-          <h1 id="team-title" className={styles.title}>
-            {team.name}
-          </h1>
-          <p>
-            <SportBadge sport={team.sport} label={team.sportLabel} />
-          </p>
+          <div className={teams.clubHead}>
+            <ClubCrest name={team.name} sport={team.sport} look={looks.get(Number(team.id))} size={72} />
+            <div>
+              <h1 id="team-title" className={styles.title}>
+                {team.name}
+              </h1>
+              <SportBadge sport={team.sport} label={team.sportLabel} />
+            </div>
+          </div>
         </section>
 
         <section className={styles.panel} aria-labelledby="upcoming-title">
@@ -110,19 +132,30 @@ async function TeamContent({ params }: Props) {
           <h2 id="members-title" className={styles.panelLabel}>
             Üzvlər · {team.memberCount}
           </h2>
-          {team.members.length === 0 ? (
-            <p className={styles.muted}>Bu komandada üzv qalmayıb.</p>
-          ) : (
+          {members.length === 0 && <p className={styles.muted}>Bu komandada üzv qalmayıb.</p>}
+          {squad.length > 0 && (
+            <ul className={teams.squad}>
+              {squad.map((member) => (
+                <li key={member.id} className={teams.squadMember}>
+                  <PlayerTile player={member.player} you={member.you} />
+                  <div className={teams.squadNote}>
+                    {tags(member)}
+                    {remove(member)}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+          {others.length > 0 && (
             <ul className={teams.members}>
-              {team.members.map((member) => (
+              {others.map((member) => (
                 <li key={member.id ?? member.name} className={teams.member}>
                   <Link href={member.you ? '/profile' : `/users/${member.id}`} className={teams.memberLink}>
                     <Avatar person={member} size={40} decorative />
                     <span className={teams.memberName}>{member.name}</span>
-                    {member.isCaptain && <span className={`${teams.tag} ${teams.captainTag}`}>Kapitan</span>}
-                    {member.you && <span className={`${teams.tag} ${teams.youTag}`}>Siz</span>}
+                    {tags(member)}
                   </Link>
-                  {viewer.isCaptain && !member.you && member.id && <RemoveMember teamId={team.id} userId={member.id} name={member.name} />}
+                  {remove(member)}
                 </li>
               ))}
             </ul>

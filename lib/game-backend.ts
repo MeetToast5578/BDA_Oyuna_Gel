@@ -1,5 +1,6 @@
 // Pure game logic shared by the API routes, collections and tests. No Payload or Next imports here.
 
+import { isCleanName, parseCardUpdate, type CardUpdate } from '@/lib/player-card'
 import { parseInviteEntries, type InviteEntry } from '@/lib/team-logic'
 
 export type AvailabilityStatus = 'open' | 'full' | 'live' | 'finished' | 'cancelled'
@@ -31,9 +32,9 @@ export const SPORT_META: Record<
     durationMinutes: number
   }
 > = {
-  football: { label: 'Futbol', iconKey: 'football', image: '/images/game-football-1-7880cc.png', maxPlayers: 22, defaultPlayers: 10, durationMinutes: 90 },
+  football: { label: 'Futbol', iconKey: 'football', image: '/images/arenas/inter-arena.png', maxPlayers: 22, defaultPlayers: 10, durationMinutes: 90 },
   basketball: { label: 'Basketbol', iconKey: 'basketball', image: '/images/game-basketball-1-4a0ddf.png', maxPlayers: 10, defaultPlayers: 10, durationMinutes: 60 },
-  tennis: { label: 'Tennis', iconKey: 'tennis', image: '/images/game-tennis-1-3ee73d.png', maxPlayers: 4, defaultPlayers: 4, durationMinutes: 90 },
+  tennis: { label: 'Tennis', iconKey: 'tennis', image: '/images/game-tennis-2-7880cc.png', maxPlayers: 4, defaultPlayers: 4, durationMinutes: 90 },
 }
 export const SPORTS = Object.keys(SPORT_META)
 
@@ -295,6 +296,7 @@ export function normalizeVenue(value: unknown) {
     cityLabel,
     coordinates: parseCoordinates(arena?.coordinates),
     sportTypes: Array.isArray(arena?.sportTypes) ? arena.sportTypes.map(String) : [],
+    imageUrl: venueImageUrl(arena),
     // A partner venue (docs/business-model.md); the picker and the venue pages badge it.
     partner: arena?.partner === true,
   }
@@ -830,7 +832,7 @@ export function profileTabsQuery({ role, when }: { role: ProfileRole; when: Prof
 export const MAX_FULL_NAME_LENGTH = 120
 
 /** Only the keys the request actually sent, so a PATCH never blanks a field it did not mention. */
-export type ProfileUpdate = {
+export type ProfileUpdate = CardUpdate & {
   fullName?: string
   /** null clears the stored number. */
   phone?: string | null
@@ -857,6 +859,7 @@ export function parseProfileUpdate(body: unknown): ParseOk<ProfileUpdate> {
     if (fullName.length > MAX_FULL_NAME_LENGTH) {
       return fail('INVALID_NAME', `Ad və soyad ${MAX_FULL_NAME_LENGTH} simvoldan uzun ola bilməz.`)
     }
+    if (!isCleanName(fullName)) return fail('INVALID_NAME', 'Bu ad uyğun deyil. Real adınızı yazın.')
     update.fullName = fullName
   }
 
@@ -884,6 +887,10 @@ export function parseProfileUpdate(body: unknown): ParseOk<ProfileUpdate> {
     if (typeof data.emailNotifications !== 'boolean') return fail('INVALID_NOTIFICATIONS', 'emailNotifications must be true or false.')
     update.emailNotifications = data.emailNotifications
   }
+
+  const card = parseCardUpdate(data)
+  if (!card.ok) return fail(card.code, card.message)
+  Object.assign(update, card.value)
 
   if (Object.keys(update).length === 0) return fail('NOTHING_TO_UPDATE', 'Dəyişdiriləcək heç nə göndərilmədi.')
   return { ok: true, value: update }

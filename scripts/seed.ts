@@ -13,6 +13,7 @@
  *
  * Preview deploys with SEED_SAMPLE_DATA=1 (set only for preview branches in Vercel) run it with
  * `--if-empty`, which seeds only a database without games, so later deploys keep what testers made.
+ * Adding SEED_RESET=1 to that project for one deploy reseeds anyway (old sample games all in the past).
  */
 import { randomBytes } from 'node:crypto'
 import { getPayload } from 'payload'
@@ -271,7 +272,8 @@ if (refusal) throw new Error(`seed: ${refusal}`)
 const payload = await getPayload({ config })
 const log = (message: string) => payload.logger.info(message)
 
-if (process.argv.includes('--if-empty')) {
+// SEED_RESET=1 (set by hand on one Vercel project, then removed) reseeds a preview database whose sample games went stale.
+if (process.argv.includes('--if-empty') && process.env.SEED_RESET !== '1') {
   const existing = await payload.db.pool.query('SELECT 1 FROM games LIMIT 1')
   if (existing.rowCount) {
     log('Games already exist; leaving the database as it is (--if-empty).')
@@ -286,7 +288,7 @@ if (process.argv.includes('--if-empty')) {
  * IDENTITY puts ids back to 1 so re-running really does reproduce the same rows.
  */
 log('Clearing previous seed data…')
-const SEEDED_TABLES = ['game_participants', 'join_attempts', 'games', 'teams', 'arenas']
+const SEEDED_TABLES = ['game_participants', 'join_attempts', 'mvp_votes', 'card_reports', 'games', 'teams', 'arenas']
 await payload.db.pool.query(`TRUNCATE TABLE ${SEEDED_TABLES.join(', ')} RESTART IDENTITY CASCADE`)
 
 // Users are the exception: real accounts share the table, so only seed addresses are removed.
@@ -448,6 +450,35 @@ if (AS_REAL) {
     for (const user of waiting) {
       await sql('INSERT INTO game_waitlist (game_id, user_id, name, phone, updated_at, created_at) VALUES ($1, $2, $3, $4, now(), now())', [game.id, user.id, user.fullName, user.phoneNumber])
     }
+  }
+  log('Adding player cards, MVP votes, a club-branded card and card reports…')
+  // Two in three players turn their card on; footballers also pick a position, number and pitch.
+  const positions = ['gk', 'def', 'mid', 'fwd']
+  const carded = users.filter((_, index) => index % 3 !== 2)
+  for (const [index, user] of carded.entries()) {
+    const football = user.sport === 'football'
+    await sql('UPDATE users SET card_enabled = true, card_position = $1, card_number = $2, card_arena_id = $3 WHERE id = $4', [
+      football ? positions[index % 4] : null,
+      football ? ((index * 7) % 99) + 1 : null,
+      arenaIds[football ? index % 3 : 3],
+      user.id,
+    ])
+  }
+  // One partner club in its own colours, so its members' cards show the club branding.
+  await sql('UPDATE teams SET card_color = $1, card_accent = $2 WHERE name = $3', ['#0b5d3b', '#f4c430', 'Xəzər United'])
+  // Most players of each played game vote for another player of it (absent players left out, host in, as in lib/mvp.ts).
+  const played = await sql(`SELECT g.id, array_remove(array_agg(DISTINCT p.user_id) FILTER (WHERE p.attendance IS DISTINCT FROM 'absent'), NULL) || g.host_id AS ids
+    FROM games g LEFT JOIN game_participants p ON p.game_id = g.id WHERE g.status = 'finished' GROUP BY g.id`)
+  for (const game of played.rows as Array<{ id: number; ids: number[] }>) {
+    for (const voter of game.ids) {
+      const others = game.ids.filter((id) => id !== voter)
+      if (!others.length || random() < 0.3) continue
+      await sql('INSERT INTO mvp_votes (game_id, voter_id, candidate_id, updated_at, created_at) VALUES ($1, $2, $3, now(), now()) ON CONFLICT DO NOTHING', [game.id, voter, pick(others)])
+    }
+  }
+  // Two pending reports, so the admin's "Card reports" list has something to handle.
+  for (const [reported, reporter, reason] of [[carded[0], carded[1], 'name'], [carded[2], carded[3], 'photo']] as const) {
+    await sql('INSERT INTO card_reports (reported_user_id, reporter_id, reason, status, updated_at, created_at) VALUES ($1, $2, $3, $4, now(), now())', [reported.id, reporter.id, reason, 'pending'])
   }
   await sql('UPDATE users SET email = replace(email, $1, $2) WHERE email LIKE $3', [`@${SEED_EMAIL_DOMAIN}`, `@${SAMPLE_EMAIL_DOMAIN}`, `%@${SEED_EMAIL_DOMAIN}`])
 }

@@ -66,6 +66,18 @@ describe.skipIf(!process.env.DATABASE_URL)('profile counts (Postgres)', () => {
     expect(Object.fromEntries(profile!.stats.playedBySport.map((row) => [row.sport, row.playedCount]))).toEqual({ football: 1, tennis: 2, basketball: 0 })
   })
 
+  it('counts for the card level only games someone else came to and the player was not marked absent from', async () => {
+    // Of the three played games, two had nobody but them in it.
+    expect((await getMyProfile(me))!.stats.cardGames).toBe(1)
+    const mark = (who: number, attendance: string | null) =>
+      (payload.db as unknown as PostgresAdapter).drizzle.execute(sql`UPDATE game_participants SET attendance = ${attendance} WHERE game_id = ${gameIds[4]} AND user_id = ${who}`)
+    for (const who of [me, other]) {
+      await mark(who, 'absent')
+      expect((await getMyProfile(me))!.stats).toMatchObject({ cardGames: 0, totalPlayed: 3 })
+      await mark(who, null)
+    }
+  })
+
   it('spreads the played games over the last six months, the current one last', async () => {
     const months = (await getMyProfile(me))!.stats.playedByMonth
     expect(months).toHaveLength(6)

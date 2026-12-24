@@ -20,7 +20,7 @@ export async function authorizeHost(request: Request, rawId: string) {
 
   const isAdmin = (user as { role?: string }).role === 'admin'
   const isOwner = hostId === Number(user.id) || isAdmin
-  if (!isOwner) return { error: apiError('NOT_GAME_HOST', 'Yalnız oyunun hostu bu oyunu dəyişə bilər.', 403) } as const
+  if (!isOwner) return { error: apiError('NOT_GAME_HOST', 'Yalnız oyunun təşkilatçısı bu oyunu dəyişə bilər.', 403) } as const
 
   return { gameId, userId: Number(user.id), isAdmin } as const
 }

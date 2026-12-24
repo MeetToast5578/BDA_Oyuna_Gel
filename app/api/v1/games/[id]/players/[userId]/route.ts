@@ -12,7 +12,7 @@ import { notifyPromoted } from '@/lib/promotions'
 const REMOVE_ERRORS: Record<LeaveErrorCode, { status: number; message: string }> = {
   GAME_NOT_FOUND: { status: 404, message: 'Oyun tapılmadı.' },
   GAME_STARTED: { status: 409, message: 'Oyun başlayıb — oyunçunu çıxarmaq mümkün deyil.' },
-  HOST_CANNOT_LEAVE: { status: 409, message: 'Hostu oyundan çıxarmaq olmaz — oyunu silin.' },
+  HOST_CANNOT_LEAVE: { status: 409, message: 'Təşkilatçını oyundan çıxarmaq olmaz — oyunu silin.' },
   NOT_JOINED: { status: 409, message: 'Bu oyunçu oyunda deyil.' },
 }
 

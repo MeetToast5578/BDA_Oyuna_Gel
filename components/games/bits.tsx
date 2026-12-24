@@ -3,6 +3,7 @@ import type { CSSProperties } from 'react'
 
 import { Icon } from '@/components/ui/Icon'
 import type { Participant } from '@/lib/api-types'
+import type { CardLevel } from '@/lib/player-card'
 import styles from './bits.module.css'
 
 // 3D balls cut from the empty-state picture (public/images/empty-sports.png), 128px WebP.
@@ -26,7 +27,6 @@ export function SportBadge({ sport, label, solid = false }: { sport: string; lab
 
 const LEVEL_BARS: Record<string, number> = { beginner: 1, medium: 2, high: 3 }
 
-/** Level as a neutral chip with 1–3 signal bars; the label carries the meaning, the bars are decorative. */
 /** "Tərəfdaş": a partner venue (docs/business-model.md). Says so in words, so it is never hidden advertising. */
 export function PartnerBadge() {
   return (
@@ -37,15 +37,23 @@ export function PartnerBadge() {
   )
 }
 
-export function LevelBadge({ level, label }: { level: string; label: string }) {
+/** 1–3 signal bars for a level; decorative, so its name always stands beside them. */
+export function LevelBars({ level }: { level: string }) {
   const filled = LEVEL_BARS[level] ?? 2
   return (
+    <svg className={styles.levelBars} width="12" height="11" viewBox="0 0 12 11" aria-hidden="true" focusable="false">
+      {[0, 1, 2].map((bar) => (
+        <rect key={bar} x={bar * 4.5} y={7 - bar * 3.5} width="3" height={4 + bar * 3.5} rx="1" className={bar < filled ? styles.barOn : undefined} />
+      ))}
+    </svg>
+  )
+}
+
+/** Level as a neutral chip. */
+export function LevelBadge({ level, label }: { level: string; label: string }) {
+  return (
     <span className={`${styles.badge} ${styles.level}`}>
-      <svg className={styles.levelBars} width="12" height="11" viewBox="0 0 12 11" aria-hidden="true" focusable="false">
-        {[0, 1, 2].map((bar) => (
-          <rect key={bar} x={bar * 4.5} y={7 - bar * 3.5} width="3" height={4 + bar * 3.5} rx="1" className={bar < filled ? styles.barOn : undefined} />
-        ))}
-      </svg>
+      <LevelBars level={level} />
       {label}
     </span>
   )
@@ -97,6 +105,7 @@ export function Avatar({
   person,
   size,
   toneIndex,
+  level,
   decorative = false,
   className,
 }: {
@@ -104,6 +113,8 @@ export function Avatar({
   size: number
   /** Picks an initials background from the palette; omit for the brand color. */
   toneIndex?: number
+  /** The player card's level as a ring in its metal; say the level in words nearby too. */
+  level?: CardLevel['key']
   /** Set when the name is already shown next to the avatar, so it isn't announced twice. */
   decorative?: boolean
   className?: string
@@ -119,6 +130,7 @@ export function Avatar({
   return (
     <span
       className={`${styles.avatar} ${className ?? ''}`}
+      data-level={level}
       style={style}
       title={decorative ? undefined : person.name}
       aria-hidden={decorative || undefined}

@@ -38,6 +38,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     avatarUrl: userAvatarUrl(user),
     email: user.email,
     phoneNumber: user.phoneNumber ?? null,
+    hasCard: user.cardEnabled === true,
   }
 })
 

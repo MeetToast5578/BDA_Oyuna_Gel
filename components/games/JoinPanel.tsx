@@ -229,7 +229,7 @@ export function JoinPanel({
             <p className={styles.pastNote}>
               {game.viewer.isHost
                 ? live
-                  ? 'Bu oyunun hostu sizsiniz.'
+                  ? 'Bu oyunun təşkilatçısı sizsiniz.'
                   : 'Bu oyunu siz təşkil etdiniz.'
                 : live
                   ? 'Siz bu oyundasınız. Oyun başladığı üçün artıq ondan çıxmaq mümkün deyil.'
@@ -238,7 +238,7 @@ export function JoinPanel({
           )}
         </div>
       ) : game.viewer.isHost ? (
-        <p className={styles.state}>Bu oyunun hostu sizsiniz</p>
+        <p className={styles.state}>Bu oyunun təşkilatçısı sizsiniz</p>
       ) : joined ? (
         <>
           <p ref={joinedNote} tabIndex={-1} className={`${styles.state} ${styles.joined}`} role={justJoined ? 'status' : undefined}>
@@ -342,8 +342,8 @@ export function JoinPanel({
           <hr className={styles.divider} />
           <p className={styles.note}>
             {mode === 'waitlist'
-              ? 'Yer boşalanda ilk növbədəkinə avtomatik verilir. Host sizi tanıya bilməsi üçün ad və əlaqə nömrənizi qeyd edin.'
-              : 'Host sizi tanıya bilməsi üçün ad və əlaqə nömrənizi qeyd edin. Qoşulduqdan sonra hostun nömrəsi oyun səhifəsində görünəcək: gələcəyinizi ona bildirin.'}
+              ? 'Yer boşalanda ilk növbədəkinə avtomatik verilir. Ad və əlaqə nömrənizi qeyd edin: yer sizə çatanda onları təşkilatçı görəcək, digər oyunçular nömrənizi görməyəcək.'
+              : 'Ad və əlaqə nömrənizi qeyd edin: onları təşkilatçı görəcək, digər oyunçular nömrənizi görməyəcək. Qoşulduqdan sonra təşkilatçının nömrəsi oyun səhifəsində görünəcək: gələcəyinizi ona bildirin.'}
           </p>
 
           <div className={form.field}>

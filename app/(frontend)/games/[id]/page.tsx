@@ -12,15 +12,21 @@ import styles from '@/components/games/GameDetail.module.css'
 import { JoinPanel } from '@/components/games/JoinPanel'
 import { KickoffRing } from '@/components/games/KickoffRing'
 import { PlayersButton } from '@/components/games/PlayersButton'
+import { CardInvite } from '@/components/games/CardInvite'
+import { MvpVote } from '@/components/games/MvpVote'
+import mvpStyles from '@/components/games/MvpVote.module.css'
 import { ResultPanel } from '@/components/games/ResultPanel'
 import { ShareButton } from '@/components/games/ShareButton'
 import { GameDetailSkeleton } from '@/components/games/skeletons'
+import { PlayerTile } from '@/components/profile/SmallCard'
 import { buttonClass } from '@/components/ui/button'
 import { Icon } from '@/components/ui/Icon'
 import { googleCalendarUrl } from '@/lib/calendar'
+import { cardsFor } from '@/lib/cards'
 import { isUpcoming, matchupLabel, shareText } from '@/lib/game-backend'
 import { getGameDetail, getPayloadClient } from '@/lib/game-queries'
 import { listGameInvites } from '@/lib/invites'
+import { getMvpBallot, getMvpWinners } from '@/lib/mvp'
 import { formatPhone } from '@/lib/phone'
 import { loginHref } from '@/lib/safe-redirect'
 import { getCurrentUser } from '@/lib/session'
@@ -98,6 +104,8 @@ async function GameDetailContent({ params, searchParams }: Props) {
   // Only the host sees who has been invited, and only while the game can still be joined.
   const invites = game.viewer.isHost && upcoming ? await listGameInvites(await getPayloadClient(), Number(game.id)) : null
   const googleCalendar = googleCalendarUrl(game, gameUrl)
+  // Players of a game that has started pick its best player; the ballot says whether voting is still open.
+  const mvp = user && !upcoming && (game.viewer.joined || game.viewer.isHost) ? await getMvpBallot(await getPayloadClient(), Number(game.id), user.id) : null
 
   return (
     <div className={`${styles.layout} sport-page fade`} data-sport={game.sport}>
@@ -178,9 +186,15 @@ async function GameDetailContent({ params, searchParams }: Props) {
             )}
           </div>
         </section>
+
+        {!upcoming && (
+          <Suspense fallback={null}>
+            <GameMvp gameId={game.id} sport={game.sport} viewerId={user ? String(user.id) : null} />
+          </Suspense>
+        )}
       </div>
 
-      <aside className={`${styles.column} ${styles.aside}`} aria-label="Host və qoşulma">
+      <aside className={`${styles.column} ${styles.aside}`} aria-label="Təşkilatçı və qoşulma">
         <section className={styles.panel} aria-labelledby="host-title">
           <h2 id="host-title" className={styles.panelLabel}>
             Host
@@ -207,7 +221,7 @@ async function GameDetailContent({ params, searchParams }: Props) {
                 </p>
               ) : (
                 <a className={styles.phone} href={`tel:${host.phone}`}>
-                  <span className="visually-hidden">Hostun nömrəsi:</span>
+                  <span className="visually-hidden">Təşkilatçının nömrəsi:</span>
                   {formatPhone(host.phone)}
                 </a>
               )}
@@ -215,7 +229,7 @@ async function GameDetailContent({ params, searchParams }: Props) {
                 {game.viewer.isHost
                   ? 'Oyunu siz yaratmısınız · Bu nömrə qoşulan oyunçulara görünür'
                   : upcoming
-                    ? 'Oyunu yaradıb · Oyuna gələcəyinizi təsdiq etmək üçün host ilə əlaqə saxlayın'
+                    ? 'Oyunu yaradıb · Oyuna gələcəyinizi təsdiq etmək üçün təşkilatçı ilə əlaqə saxlayın'
                     : 'Oyunu təşkil edib'}
               </p>
             </>
@@ -261,6 +275,11 @@ async function GameDetailContent({ params, searchParams }: Props) {
         {/* The score of a game that is over: entered by the host, confirmed from the other side. */}
         {(game.status === 'finished' || game.result) && <ResultPanel game={game} />}
 
+        {/* A ballot means they played this game and were not marked absent. */}
+        {mvp && game.result?.status === 'confirmed' && !user?.hasCard && <CardInvite />}
+
+        {mvp?.open && <MvpVote gameId={game.id} initial={mvp} />}
+
         {upcoming && (
           <section className={styles.panel} aria-label="Paylaş">
             <ShareButton
@@ -293,5 +312,28 @@ async function GameDetailContent({ params, searchParams }: Props) {
         )}
       </aside>
     </div>
+  )
+}
+
+/** "Oyunun MVP-si": the players' choice, once the week of voting is over; both on a tie. */
+async function GameMvp({ gameId, sport, viewerId }: { gameId: string; sport: string; viewerId: string | null }) {
+  const winners = await getMvpWinners(await getPayloadClient(), Number(gameId))
+  const players = await cardsFor(winners, sport)
+  const shown = winners.flatMap((id) => players[id] ?? [])
+  if (shown.length === 0) return null
+  return (
+    <section className={styles.panel} aria-labelledby="mvp-title">
+      <h2 id="mvp-title" className={styles.panelLabel}>
+        {shown.length > 1 ? 'Oyunun MVP-ləri' : 'Oyunun MVP-si'}
+      </h2>
+      <ul className={mvpStyles.winners}>
+        {shown.map((player) => (
+          <li key={player.id}>
+            <PlayerTile player={player} you={player.id === viewerId} />
+          </li>
+        ))}
+      </ul>
+      <p className={styles.muted}>Oyunçuların səsverməsi ilə seçilib.</p>
+    </section>
   )
 }

@@ -14,9 +14,10 @@ import { STATUS_LABELS } from './sports'
 /**
  * Which list the card is in, which decides its action. `browse` is the public lists, where an open
  * game offers "Qoşul". On the profile the viewer is already in `joined` games and runs `hosting`
- * ones, so offering to join them would be wrong; `past` games have nothing left to do.
+ * ones, so offering to join them would be wrong; `past` games have nothing left to do. `preview` is a
+ * game still being written on the create form: the same card, with nothing in it to press.
  */
-export type GameCardContext = 'browse' | 'joined' | 'hosting' | 'past'
+export type GameCardContext = 'browse' | 'joined' | 'hosting' | 'past' | 'preview'
 
 export function GameCard({
   game,
@@ -53,10 +54,12 @@ export function GameCard({
             />
           </div>
         </ViewTransition>
-        <span className={styles.peek} aria-hidden="true">
-          Oyuna bax
-          <Icon name="arrowRight" size={14} />
-        </span>
+        {context !== 'preview' && (
+          <span className={styles.peek} aria-hidden="true">
+            Oyuna bax
+            <Icon name="arrowRight" size={14} />
+          </span>
+        )}
         <div className={styles.badges}>
           <LevelBadge level={game.level} label={game.levelLabel} />
           <SportBadge sport={game.sport} label={game.sportLabel} />
@@ -66,9 +69,13 @@ export function GameCard({
       <div className={styles.body}>
         <div className={styles.meta}>
           <Heading className={styles.title}>
-            <Link href={href} className={styles.titleLink}>
-              {game.title}
-            </Link>
+            {context === 'preview' ? (
+              game.title
+            ) : (
+              <Link href={href} className={styles.titleLink}>
+                {game.title}
+              </Link>
+            )}
           </Heading>
           {game.isDemo && <p className={styles.metaRow}>Nümunə oyun — real tədbir deyil.</p>}
           {matchupLabel(game.teams) && (
@@ -131,12 +138,12 @@ export function GameCard({
             {game.host.id ? (
               // Above the card-wide title link, so it can be clicked on its own.
               <Link href={`/users/${game.host.id}`} className={`${styles.hostName} ${styles.hostLink}`}>
-                <span className="visually-hidden">Host: </span>
+                <span className="visually-hidden">Təşkilatçı: </span>
                 {game.host.name}
               </Link>
             ) : (
               <span className={styles.hostName}>
-                <span className="visually-hidden">Host: </span>
+                <span className="visually-hidden">Təşkilatçı: </span>
                 {game.host.name}
               </span>
             )}
@@ -161,6 +168,7 @@ function CardAction({
   context: GameCardContext
   onLeft?: (gameId: string) => void
 }) {
+  if (context === 'preview') return <span className={buttonClass('primary', 'sm')}>Qoşul</span>
   if (game.isDemo) return <Link href={href} className={buttonClass('outlinePrimary', 'sm')}>Nümunəyə bax</Link>
   if (context === 'past') {
     const label = game.status === 'cancelled' ? 'Ləğv edilib' : game.status === 'live' ? 'Davam edir' : 'Keçmiş oyun'

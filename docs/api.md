@@ -43,6 +43,10 @@ Errors always have the shape:
 | Meydança təklif et                      | `POST /api/v1/venue-suggestions` with `{ name, sports[], district?, address?, note? }`; signed in, 5 a day (429 after), 400 `INVALID_SUGGESTION`. Admins review them in Payload under Venue Suggestions |
 | 2 saat qalmış xatırlatma (scheduler)    | `GET /api/cron/reminders` with `Authorization: Bearer $CRON_SECRET`, every 15 minutes |
 | Başqa oyunçunun profili                 | `GET /api/v1/users/{id}`                             |
+| Oyunçu kartı (settings)                 | `PATCH /api/v1/me` with any of `{ cardEnabled, cardPosition: gk\|def\|mid\|fwd\|null, cardNumber: 1–99\|null, cardArenaId\|null }`; `GET /api/v1/me` returns them as `card`. A `fullName` with a swear word is refused (400 `INVALID_NAME`); 404 `ARENA_NOT_FOUND` |
+| Oyunçu kartı (image)                    | `GET /api/v1/users/{id}/card?format=post\|story\|link[&download=1]`: PNG, 1080×1350, 1080×1920 or 1200×630 (the preview of a shared `/users/{id}` link), with a QR code to `/users/{id}`. 404 `CARD_NOT_FOUND` unless the player switched the card on; 60 a minute per IP (429); the CDN keeps it 5 minutes. Members of a club an admin gave a card colour (Teams → `cardColor`, optional `cardAccent` and `cardLogo`) get that club's colours, logo and name inside the frame, which stays the level's; the first such club by name if they are in several. Games, attendance, rating (of the player's most-played rated sport) and the last five results come from the platform; the level is Bürünc, Gümüş from 10 and Qızıl from 30 games, not counting ones the player was marked absent from or nobody else came to (`stats.cardGames`). `/users/{id}` draws the same card as HTML (`components/profile/CardFace.tsx`); lists of players (leaderboard, home, game and club pages) show a small one, in the list's sport, from `cardsFor` (`lib/cards.ts`) |
+| MVP seç                                 | `GET /api/v1/games/{id}/mvp` answers `{ open, myVote, candidates[] }` (the other players of the game: those who joined and were not marked absent, and the host); `PUT` with `{ candidateId }` records or changes the caller's one vote. From kick-off for a week, never on a cancelled or example game; 403 `NOT_A_PLAYER`, 409 `VOTING_CLOSED` / `INVALID_CANDIDATE`, 400 `OWN_VOTE`, 30 an hour. `resultPublic` says whether the game's page will name the winner: once voting closes it shows "Oyunun MVP-si" (everyone level on a tie; at least 3 votes, and 2 for the winner), only for games that kicked off from 25 December 2026, since earlier voters were told otherwise. Nobody sees who voted for whom; `GET /api/v1/users/{id}` returns the total received as `mvpVotes`, and the card shows it |
+| Kartı şikayət et                        | `POST /api/v1/users/{id}/report` with `{ reason: name\|photo\|other }`; signed in, one per player (a repeat answers 201 too), 10 a day, 400 `OWN_CARD`, 404 `CARD_NOT_FOUND`. Admins read them under Card reports and untick "Card enabled" on the user |
 | Elo, tarixçə (both profiles)            | `GET /api/v1/me` and `/users/{id}` also carry `elo` (per sport: `rating`, `peak`, `games`, `history` of ratings after each game; start 1000, K 32, a side is its players' average, from the same counted scores as the record) and `history` (last 30 played games, newest first: `score` from the person's side, `outcome` and `eloDelta` once the score counts); `/users/{id}` also `stats` like `/me` |
 | Daxil ol                                | Google only, see [Accounts](#accounts)               |
 
@@ -88,7 +92,8 @@ Returned by the list, featured and detail endpoints.
     "cityLabel": "Bakı",
     "coordinates": { "lat": 40.4, "lng": 49.87 },
     "sportTypes": ["football"],
-    "partner": false
+    "partner": false,
+    "imageUrl": "/images/arenas/aku-arena.png"
   },
   "district": "Nizami",
   "startsAt": "2026-08-02T16:00:00.000Z",
@@ -104,7 +109,7 @@ Returned by the list, featured and detail endpoints.
   "coverImage": {
     "thumbnailUrl": "/api/media/file/cover-480x270.webp",
     "fullUrl": "/api/media/file/cover-1600x900.webp",
-    "fallbackUrl": "/images/game-football-1-7880cc.png"
+    "fallbackUrl": "/images/arenas/inter-arena.png"
   },
   "host": { "id": "4", "name": "Elvin Abbasov", "initials": "EA", "avatarUrl": null }
 }
@@ -242,16 +247,17 @@ stand with the host until that side is full.
 ## `GET /api/v1/games/{id}/participants`
 
 "İştirakçılar": the list the avatar row opens, on the game page and the home carousel. Public, like
-the game itself; signing in only marks your own row. Read fresh on every request, so it shows a join
+the game itself; signing in marks your own row, and shows the host their players' numbers. Read fresh on every request, so it shows a join
 from a second ago.
 
 ```json
 {
   "game": { "id": "12", "title": "Cümə axşamı 5-ə-5", "currentCount": 11, "maxCount": 12 },
-  "host": { "id": "4", "name": "Elvin Abbasov", "initials": "EA", "avatarUrl": null, "side": "home", "you": false },
+  "host": { "id": "4", "name": "Elvin Abbasov", "initials": "EA", "avatarUrl": null, "side": "home", "you": false,
+    "card": { "level": { "key": "gold", "label": "Qızıl", "from": 30 }, "number": 10, "position": "Hücumçu" } },
   "players": [
-    { "id": "7", "name": "Aysel Quliyeva", "initials": "AQ", "avatarUrl": "/api/media/file/aysel.png", "side": "away", "you": true },
-    { "id": null, "name": "Rəşad Babayev", "initials": "RB", "avatarUrl": null, "side": "home", "you": false }
+    { "id": "7", "name": "Aysel Quliyeva", "initials": "AQ", "avatarUrl": "/api/media/file/aysel.png", "side": "away", "you": true, "phone": null, "card": null },
+    { "id": null, "name": "Rəşad Babayev", "initials": "RB", "avatarUrl": null, "side": "home", "you": false, "phone": null, "card": null }
   ],
   "others": 2,
   "canMove": false,
@@ -267,9 +273,12 @@ from a second ago.
   `/users/{id}`, and the viewer's own (`you`) to `/profile`.
 - Names are the accounts' names, like the avatar row. `id` is `null` for a player whose account is
   gone: that row shows the name typed into the join form and links nowhere.
+- `card` is `null` for a player who has not switched their card on; `position` is given in football only.
 - `others` is the rest of `currentCount`: players the host said were already coming when they
   created the game, who have no account to list ("+2 nəfər hostla birlikdə gəlir").
-- No phone numbers. `404 GAME_NOT_FOUND`, `400 INVALID_GAME_ID`.
+- `phone` is the number the player gave when joining, for **this game's host only**; everyone else gets `null`.
+  It is also `null` for a number given before hosts could see them (the row's `phoneShared` is off), and once
+  the [daily cleanup](#data-kept-for-a-while) clears it. `404 GAME_NOT_FOUND`, `400 INVALID_GAME_ID`.
 
 ## `POST /api/v1/games/{id}/result`
 
@@ -425,7 +434,7 @@ Signed-in only. Query:
 Everyone but the caller, by name unless `recent`. Only what a public profile already shows, **never an
 email or a number**: `{ "users": [{ "id": "7", "name": "…", "initials": "…", "avatarUrl": null }], "hasMore": true, "page": 1 }`.
 Any signed-in user can page through every account's name and picture this way, up to 120 requests a
-minute per user or IP (`429 RATE_LIMITED`; a scan of the users table, noted in `lib/invites.ts`).
+minute per user (`429 RATE_LIMITED`; a scan of the users table, noted in `lib/invites.ts`).
 
 ## `POST /api/v1/games/{id}/decline-club`
 
@@ -485,6 +494,9 @@ spots move when `maxCount` changes.
 
 **200** returns `{ "game": { … } }`, the same shape as `GET /api/v1/games/{id}`.
 
+A new time, venue, sport or level is sent (notice, phone and email) to the players, the waitlist and the
+people who haven't answered their invite yet. A new title is not.
+
 | Status | `code`                    | When                                                         |
 | ------ | ------------------------- | ------------------------------------------------------------ |
 | 400    | `MAX_COUNT_BELOW_PLAYERS` | `maxCount` is lower than the players already in the game     |
@@ -498,6 +510,7 @@ spots move when `maxCount` changes.
 | 409    | `GAME_STARTED`            | The game has started (admins too: they correct it in `/admin`) |
 | 409    | `SIDE_FULL`               | The new `maxCount` leaves a side with more players than half  |
 | 409    | `NOT_A_MEMBER`            | A chosen club's side holds a player who isn't a member: the host moves them first |
+| 429    | `RATE_LIMITED`            | 10 edits an hour per host, across all their games; a refused form (`400` above from the form itself) isn't counted |
 | 400    | `TEAM_NOT_FOUND`, `TEAM_SPORT_MISMATCH`, `SAME_TEAM`, `INVALID_TEAM` | A club that doesn't exist, plays another sport, is on both sides, or isn't an id |
 
 ## `DELETE /api/v1/games/{id}`
@@ -506,6 +519,9 @@ spots move when `maxCount` changes.
 is in its players' past games and stats, so only an admin can delete it (`409 GAME_STARTED`). Deletes the game and every participant row pointing at it —
 the foreign key is `ON DELETE SET NULL`, so the participants have to be removed explicitly or they
 are left orphaned and keep turning up in counts. Both happen in one transaction.
+
+For a game still to come, the same people as for an edit are told it is cancelled; deleting the host's account
+tells them too.
 
 Join attempts are kept: `join_attempts.gameId` is a plain number, so the audit log survives the game.
 
@@ -555,10 +571,12 @@ The spot is taken when this request succeeds. The "Bir addım qaldı" modal then
 | 409    | `ALREADY_JOINED`    | This user already holds a spot                            |
 | 409    | `SIDE_FULL`         | The chosen side is full (the other may still have room)   |
 | 409    | `NOT_A_MEMBER`      | The chosen side is a club's, and this user isn't in it    |
-| 429    | `RATE_LIMITED`      | 10 join, leave or waitlist requests in a minute (user or IP) |
+| 429    | `RATE_LIMITED`      | 10 join, leave or waitlist requests in a minute           |
 
 **Rate limits** (`lib/rate-limit.ts`) count in the `rate_limits` table, one row per key and window, with a
 single `INSERT … ON CONFLICT DO UPDATE … RETURNING count`, so parallel requests can't slip past together.
+The limits given here are per user. The IP is counted too, with room for ten users' worth, because a whole team may
+share one Wi-Fi; a request with no user to count gets the plain limit per IP.
 
 **Concurrency.** The spot is claimed with one conditional `UPDATE … WHERE available_players > 0` inside a transaction (`lib/join-game.ts`). Postgres re-checks the condition after the row lock is released, so when two requests race for the last spot, exactly one succeeds and the other gets `409 GAME_FULL`, across any number of app instances. A unique `(game, user)` index prevents double joins, and a rejected join rolls the decrement back. The side is picked under the same row lock, so two joins can't both take a side's last spot. Every attempt is written to the `join-attempts` collection (outcome, game, user, IP), readable by admins.
 
@@ -636,6 +654,9 @@ The participant row is deleted first, and the spot only returned when that DELET
 something, so calling this repeatedly cannot push `available_players` past `max_players` and invent
 places in a full game. Response body matches the join endpoint.
 
+Leaving within 3 hours of kick-off counts as a late cancellation in "Etibarlılıq", except for someone the
+waitlist put in (`promotedAt`): their email asks them to leave if they can't come.
+
 | Status | `code`              | When                                                  |
 | ------ | ------------------- | ----------------------------------------------------- |
 | 401    | `UNAUTHENTICATED`   | Not signed in                                         |
@@ -679,7 +700,7 @@ so without `?sport=` there is no `standings`.
 characters. Answers `201 { "id": "7" }`. The creator is the captain and the first member.
 
 - Errors: `400 INVALID_NAME`, `400 INVALID_SPORT`, `401 UNAUTHENTICATED`, `409 TOO_MANY_CLUBS` (a
-  person captains at most 5), `429 RATE_LIMITED` (10 clubs an hour per user or IP).
+  person captains at most 5), `429 RATE_LIMITED` (10 clubs an hour per user).
 
 ### `GET /api/v1/teams/{id}`
 

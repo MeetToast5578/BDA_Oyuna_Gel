@@ -59,8 +59,8 @@ export async function claimSpot(
       if (!picked.ok) throw new JoinRejected(picked.code)
 
       const inserted = await tx.execute(sql`
-        INSERT INTO game_participants (game_id, user_id, phone, name, side, updated_at, created_at)
-        VALUES (${gameId}, ${userId}, ${phone}, ${name}, ${picked.side}, now(), now())
+        INSERT INTO game_participants (game_id, user_id, phone, phone_shared, name, side, updated_at, created_at)
+        VALUES (${gameId}, ${userId}, ${phone}, ${phone !== null}, ${name}, ${picked.side}, now(), now())
         ON CONFLICT (game_id, user_id) DO NOTHING
         RETURNING id
       `)
@@ -145,8 +145,8 @@ export async function promoteWaiting(tx: Db, gameId: number): Promise<number[]> 
   for (;;) {
     const state = await tx.execute<{ available_players: number }>(sql`SELECT available_players FROM games WHERE id = ${gameId} AND is_demo IS NOT TRUE`)
     if (!(Number(state.rows[0]?.available_players) > 0)) break
-    const waiting = await tx.execute<{ id: number; user_id: number; name: string; phone: string }>(sql`
-      SELECT id, user_id, name, phone FROM game_waitlist WHERE game_id = ${gameId} ORDER BY created_at, id
+    const waiting = await tx.execute<{ id: number; user_id: number; name: string; phone: string; phone_shared: boolean | null }>(sql`
+      SELECT id, user_id, name, phone, phone_shared FROM game_waitlist WHERE game_id = ${gameId} ORDER BY created_at, id
     `)
     if (waiting.rows.length === 0) break
 
@@ -158,8 +158,8 @@ export async function promoteWaiting(tx: Db, gameId: number): Promise<number[]> 
       if (!picked.ok) continue
       await tx.execute(sql`UPDATE games SET available_players = available_players - 1, updated_at = now() WHERE id = ${gameId}`)
       const inserted = await tx.execute(sql`
-        INSERT INTO game_participants (game_id, user_id, phone, name, side, promoted_at, updated_at, created_at)
-        VALUES (${gameId}, ${person.user_id}, ${person.phone}, ${person.name}, ${picked.side}, now(), now(), now())
+        INSERT INTO game_participants (game_id, user_id, phone, phone_shared, name, side, promoted_at, updated_at, created_at)
+        VALUES (${gameId}, ${person.user_id}, ${person.phone}, ${person.phone_shared}, ${person.name}, ${picked.side}, now(), now(), now())
         ON CONFLICT (game_id, user_id) DO NOTHING
         RETURNING id
       `)
@@ -220,7 +220,7 @@ export async function recordJoinAttempt(
 export type LeaveErrorCode = 'GAME_NOT_FOUND' | 'GAME_STARTED' | 'HOST_CANNOT_LEAVE' | 'NOT_JOINED'
 
 export type LeaveResult =
-  | { ok: true; remainingSpots: number; maxCount: number; /** People from the waitlist who took the spot, to be told. */ promoted: number[] }
+  | { ok: true; remainingSpots: number; maxCount: number; /** People from the waitlist who took the spot, to be told. */ promoted: number[]; /** The leaver got their own spot from the waitlist. */ fromWaitlist: boolean }
   | { ok: false; code: LeaveErrorCode }
 
 class LeaveRejected extends Error {
@@ -255,10 +255,10 @@ export async function releaseSpot(payload: Payload, gameId: number, userId: numb
       if (Number(game.host_id) === userId) throw new LeaveRejected('HOST_CANNOT_LEAVE')
       if (game.status !== 'scheduled' || !game.upcoming) throw new LeaveRejected('GAME_STARTED')
 
-      const removed = await tx.execute(sql`
+      const removed = await tx.execute<{ from_waitlist: boolean }>(sql`
         DELETE FROM game_participants
         WHERE game_id = ${gameId} AND user_id = ${userId}
-        RETURNING id
+        RETURNING promoted_at IS NOT NULL AS from_waitlist
       `)
       if (removed.rows.length === 0) throw new LeaveRejected('NOT_JOINED')
 
@@ -273,7 +273,7 @@ export async function releaseSpot(payload: Payload, gameId: number, userId: numb
       const row = promoted.length > 0
         ? (await tx.execute<{ available_players: string; max_players: string }>(sql`SELECT available_players, max_players FROM games WHERE id = ${gameId}`)).rows[0]
         : freed.rows[0]
-      return { ok: true as const, remainingSpots: Number(row.available_players), maxCount: Number(row.max_players), promoted }
+      return { ok: true as const, remainingSpots: Number(row.available_players), maxCount: Number(row.max_players), promoted, fromWaitlist: removed.rows[0].from_waitlist }
     })
   } catch (error) {
     if (error instanceof LeaveRejected) return { ok: false, code: error.code }

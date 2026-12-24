@@ -43,7 +43,7 @@ function EloChart({ sport }: { sport: SportElo }) {
 }
 
 /** "Elo reytinqi": each sport's rating, its peak and its course, most-played sport first. */
-export function EloPanel({ elo, emptyText }: { elo: SportElo[]; emptyText: string }) {
+export function EloPanel({ elo, emptyText }: { elo: SportElo[]; emptyText?: string }) {
   return (
     <section className={detail.panel} aria-labelledby="elo-title">
       <h2 id="elo-title" className={detail.panelLabel}>
