@@ -1,5 +1,34 @@
 # Handoff: teams, fixes and UX work on `Branch-1`
 
+> **Update, 24 December 2026 (player cards and polish).** The newest state; where it disagrees with the text
+> below, this wins. Plan and decisions: `docs/cards-and-polish-plan.md`, stages 1–4 built.
+> - **Live:** commit `4f214be` is on https://oyunagel.vercel.app (Vercel project `bda-next`, production).
+>   CI was green (494 tests, build included). Draft PR for `Branch-1`: #33.
+> - **How to deploy (owner's instruction, 24 December):** work only on `Branch-1` and deploy it to `bda-next`.
+>   Pushing doesn't deploy. Wait for the `check` job, then create a **production** deployment of that exact
+>   commit from Git (1–4 minutes). Never a preview there: previews carry `SEED_SAMPLE_DATA` and `SEED_RESET`.
+> - **Stages 1–2:** one drawing for the card on the page and as an image (`components/profile/CardFace.tsx`,
+>   `/api/v1/users/{id}/card`), live preview, sharing, level bar.
+> - **Stage 3:** cards on the leaderboard, home, profiles, game players and clubs. Lists use `cardsFor` in
+>   `lib/cards.ts`; never call `getPublicProfile` per player in a list. A game's MVP is public for games from
+>   25 December (`MVP_PUBLIC_FROM` in `lib/mvp.ts`), so the first shows about 1 January 2027.
+> - **Stage 4:** `components/create/GameForm.tsx` has two columns, a live `GameCard` (`context="preview"`) and
+>   one-tap answers (`QuickPicks`; the host's venues from `recentVenueIds`). The date and time format switches
+>   stay (owner's request). "Host" is "Təşkilatçı" in all user text. Club crests and faces: `clubLooks` in
+>   `lib/teams.ts`, `components/teams/ClubCrest.tsx`. Link previews: `lib/share-image.tsx`.
+> - **Default pictures were wrong:** football showed a tennis court and tennis showed padel. Fixed in
+>   `SPORT_META`; the football default is now `/images/arenas/inter-arena.png`.
+> - **Not checked:** signed-in pages on the live site (creating and editing a real game included), real phones,
+>   iOS Safari, a screen reader. The new pages were looked at with sample data only.
+> - **Next:**
+>   1. The owner tries "Oyun yarat" signed in, on a phone.
+>   2. A native speaker reads the new Azerbaijani text (listed in the commit messages of `fca8945` and `4f214be`).
+>   3. Stage 5 (check and measure) waits for the owner's go-ahead; its analytics events need the GA4 ID.
+>   4. PR #31 (mobile menu dialog) is open and untested on iOS Safari.
+> - **Gotchas:** a cloud container's `DATABASE_URL` can point at a hosted database, so run local commands with
+>   `env -u DATABASE_URL` and let CI run the database tests. Quick repeated requests to the live site get a 403
+>   "Security Checkpoint" from Vercel (`x-vercel-mitigated: challenge`): that is bot protection, not an outage.
+
 > **Update, 22 October 2026 (review fixes):** a full review (security, backend, UI/UX, database) led to:
 > - **Security:** Next 16.4.2 and Payload 3.91 (published advisories; migration
 >   `20261022_081608_payload_3_91_reset_password_requested_at`). Payload's own API: venues and user
@@ -162,10 +191,10 @@ Items 1–3 of the previous list (rate limits, teams phases 1–2, polish) are b
 ## 5. Vercel and the database
 
 - **`bda-next`** (`prj_0jNsSRGI6zJYapdyk6MSLjkbxnhn`, team `redoze`) is the live site.
-  - It has **no Git connection**: it is deployed by hand, so pushes never build there.
+  - Pushes never build there: it is deployed by hand.
   - Its `DATABASE_URL` and other variables target production and preview, so a `bda-next` preview
-    would still use the live database. **Don't deploy `Branch-1` there.** Its settings were left
-    exactly as they were.
+    would still use the live database. Since 24 December `Branch-1` is deployed there, as
+    **production only** (see the update at the top).
 - **`bda-oyuna-gel`** (`prj_XhiPU2mjlB97OjJ5GYlGPgfHJ799`, same team) is the **public copy of
   `Branch-1`**, at https://bda-oyuna-gel.vercel.app:
   - connected to GitHub, with Branch Tracking set to `Branch-1`: every push to `Branch-1` updates
