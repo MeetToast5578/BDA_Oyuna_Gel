@@ -72,4 +72,6 @@ export type CurrentUser = {
   avatarUrl: string | null
   email: string
   phoneNumber: string | null
+  /** Their player card is switched on. */
+  hasCard: boolean
 }

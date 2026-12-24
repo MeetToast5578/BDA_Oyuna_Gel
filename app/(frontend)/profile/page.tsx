@@ -21,13 +21,17 @@ import { ProfileStats } from '@/components/profile/ProfileStats'
 import { EloPanel } from '@/components/profile/EloPanel'
 import { GameHistory } from '@/components/profile/GameHistory'
 import { RecordPanel } from '@/components/profile/RecordPanel'
+import { cardFacts, cardPhotoUrl } from '@/lib/card-facts'
+import { cardQr } from '@/lib/card-qr'
 import { parseProfileTabs, profileTabsQuery } from '@/lib/game-backend'
 import { formatPhone } from '@/lib/phone'
 import { getPayloadClient } from '@/lib/game-queries'
 import { myInvites } from '@/lib/invites'
+import { positionOf } from '@/lib/player-card'
 import { findMyGames, getMyProfile } from '@/lib/profile-queries'
 import { loginHref } from '@/lib/safe-redirect'
 import { getCurrentUser } from '@/lib/session'
+import { cardClubOf } from '@/lib/teams'
 import { myWaitlist } from '@/lib/waitlist'
 
 export const metadata: Metadata = { title: 'Profilim' }
@@ -67,7 +71,7 @@ async function ProfileContent({ searchParams }: { searchParams: SearchParams }) 
   // proxy.ts already sends visitors without a session cookie to /login; this catches an expired one.
   if (!user) redirect(loginHref(`/profile${profileTabsQuery(tabs)}`))
 
-  const [profile, list, invites, waitlist, venues] = await Promise.all([
+  const [profile, list, invites, waitlist, venues, club, qr] = await Promise.all([
     getMyProfile(user.id),
     findMyGames(user.id, { ...tabs, page: 1, limit: PAGE_SIZE }),
     getPayloadClient().then((payload) => myInvites(payload, user.id)),
@@ -78,9 +82,20 @@ async function ProfileContent({ searchParams }: { searchParams: SearchParams }) 
         (arena) => ({ id: arena.id, name: arena.name }),
       ),
     ),
+    getPayloadClient().then((payload) => cardClubOf(payload, user.id)),
+    cardQr(user.id),
   ])
   // A session that outlived its account (deleted elsewhere) is as good as signed out.
   if (!profile) redirect(loginHref('/profile'))
+
+  // The card as it would look switched on, for the preview; null when the name fails the check.
+  const cardPreview = cardFacts(
+    {
+      ...profile,
+      card: { position: positionOf(profile.card.position), number: profile.card.number, arena: venues.find((venue) => venue.id === profile.card.arenaId)?.name ?? null },
+    },
+    club,
+  )
 
   const facts = (
     <>
@@ -126,7 +141,13 @@ async function ProfileContent({ searchParams }: { searchParams: SearchParams }) 
         />
       </div>
 
-      <PlayerCardPanel userId={profile.id} card={profile.card} venues={venues} played={profile.stats.cardGames} />
+      <PlayerCardPanel
+        userId={profile.id}
+        card={profile.card}
+        venues={venues}
+        played={profile.stats.cardGames}
+        preview={cardPreview && { facts: cardPreview, photo: cardPhotoUrl(profile.avatarUrl), logo: club?.logoUrl ?? null, qr }}
+      />
 
       <PendingInvites invites={invites} />
       <WaitlistPanel waitlist={waitlist} />

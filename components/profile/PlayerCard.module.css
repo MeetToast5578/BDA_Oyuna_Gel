@@ -1,6 +1,6 @@
 .panel {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 280px);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 340px);
   gap: 24px;
   align-items: start;
 }
@@ -31,20 +31,24 @@
   align-items: center;
 }
 
-.preview {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  width: 100%;
-  max-width: 320px;
+.level {
+  display: grid;
+  gap: 8px;
 }
 
-.preview img {
-  width: 100%;
-  height: auto;
-  aspect-ratio: 1080 / 1350;
-  border-radius: 16px;
-  background: var(--color-primary-tint);
+.levelText {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.levelBar {
+  --progress-height: 8px;
+  --progress-track: var(--color-track-warm);
+  --progress-fill: var(--color-win);
 }
 
 /* The drawn card: its sizes are shares of this box's width. */

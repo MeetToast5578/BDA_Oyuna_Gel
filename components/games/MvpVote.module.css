@@ -50,3 +50,9 @@
 .note:empty {
   margin-top: 0;
 }
+
+.inviteActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}

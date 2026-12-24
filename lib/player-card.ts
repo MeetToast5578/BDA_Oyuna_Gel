@@ -12,10 +12,11 @@ export type CardPosition = (typeof CARD_POSITIONS)[number]['value']
 
 export const positionOf = (value: unknown) => CARD_POSITIONS.find((position) => position.value === value) ?? null
 
-/** Instagram post and story, in pixels. */
+/** Instagram post and story, and the preview of a shared profile link, in pixels. */
 export const CARD_FORMATS = {
   post: { width: 1080, height: 1350 },
   story: { width: 1080, height: 1920 },
+  link: { width: 1200, height: 630 },
 } as const
 
 export type CardFormat = keyof typeof CARD_FORMATS
@@ -36,6 +37,10 @@ export function gamesToNextLevel(played: number) {
   const next = [...CARD_LEVELS].reverse().find((level) => level.from > played)
   return next ? { label: next.label, games: next.from - played } : null
 }
+
+/** The line over the name: the position (a football one, so on a football card only) or else the sport, then the pitch. */
+export const cardSubline = (main: { sport: string; sportLabel: string | null }, position: string | null | undefined, arena: string | null | undefined) =>
+  [(main.sport === 'football' && position) || main.sportLabel, arena].filter(Boolean).join(' · ')
 
 /** The font size, up to `max`, at which `text` fits `width` on one line of the card (bold letters average 0.6 em). */
 export const fitText = (text: string, width: number, max: number) => Math.min(max, Math.floor(width / (text.length * 0.6)))

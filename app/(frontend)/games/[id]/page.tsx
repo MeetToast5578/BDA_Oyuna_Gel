@@ -12,6 +12,7 @@ import styles from '@/components/games/GameDetail.module.css'
 import { JoinPanel } from '@/components/games/JoinPanel'
 import { KickoffRing } from '@/components/games/KickoffRing'
 import { PlayersButton } from '@/components/games/PlayersButton'
+import { CardInvite } from '@/components/games/CardInvite'
 import { MvpVote } from '@/components/games/MvpVote'
 import { ResultPanel } from '@/components/games/ResultPanel'
 import { ShareButton } from '@/components/games/ShareButton'
@@ -264,6 +265,9 @@ async function GameDetailContent({ params, searchParams }: Props) {
 
         {/* The score of a game that is over: entered by the host, confirmed from the other side. */}
         {(game.status === 'finished' || game.result) && <ResultPanel game={game} />}
+
+        {/* A ballot means they played this game and were not marked absent. */}
+        {mvp && game.result?.status === 'confirmed' && !user?.hasCard && <CardInvite />}
 
         {mvp?.open && <MvpVote gameId={game.id} initial={mvp} />}
 

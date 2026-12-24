@@ -10,6 +10,7 @@ vi.mock('@/lib/teams', () => ({ cardClubOf: mocks.club }))
 
 import { GET } from '@/app/api/v1/users/[id]/card/route'
 import { cardFacts, cardPhotoUrl } from '@/lib/card-facts'
+import { cardSubline } from '@/lib/player-card'
 
 type Profile = Parameters<typeof cardFacts>[0]
 type Club = Parameters<typeof cardFacts>[1]
@@ -51,6 +52,12 @@ describe('cardFacts', () => {
     expect(cardFacts(player(fresh), null)).toMatchObject({ sport: 'football', rating: null, subline: '', number: null, form: [] })
   })
 
+  it('says the position on a football card only, for the page preview too', () => {
+    expect(cardSubline({ sport: 'football', sportLabel: 'Futbol' }, 'Qapıçı', 'Aku Arena')).toBe('Qapıçı · Aku Arena')
+    expect(cardSubline({ sport: 'football', sportLabel: null }, 'Qapıçı', null)).toBe('Qapıçı')
+    expect(cardSubline({ sport: 'tennis', sportLabel: 'Tennis' }, 'Qapıçı', undefined)).toBe('Tennis')
+  })
+
   it('takes the level from the games that count for the card', () => {
     expect(cardFacts(player({ stats: { cardGames: 9, totalPlayed: 40, playedBySport: sports(40, 0, 0) } }), null)?.level.label).toBe('Bürünc')
   })
@@ -81,7 +88,7 @@ describe('GET /api/v1/users/{id}/card', () => {
     ['new player', fresh, null],
   ]
 
-  it.each(cases)('draws the %s card as a post and a story', async (name, over, withClub) => {
+  it.each(cases)('draws the %s card as a post, a story and a link preview', async (name, over, withClub) => {
     mocks.profile.mockResolvedValue(player(over))
     mocks.club.mockResolvedValue(withClub)
     const picture = await sharp(await readFile('public/icons/sport-football.webp')).resize(1200).flatten({ background: '#ffffff' }).jpeg().toBuffer()
@@ -90,13 +97,20 @@ describe('GET /api/v1/users/{id}/card', () => {
       if (new URL(url).hostname !== 'oyunagel.test') throw new Error(`Unexpected request: ${url}`)
       return new Response(new Uint8Array(picture))
     })
-    for (const [format, height] of [['post', 1350], ['story', 1920]] as const) {
+    for (const [format, width, height] of [['post', 1080, 1350], ['story', 1080, 1920], ['link', 1200, 630]] as const) {
       const response = await card(`?format=${format}`)
       expect(response.status).toBe(200)
       const png = Buffer.from(await response.arrayBuffer())
-      expect(await sharp(png).metadata()).toMatchObject({ format: 'png', width: 1080, height })
+      expect(await sharp(png).metadata()).toMatchObject({ format: 'png', width, height })
       if (process.env.CARD_OUT) await writeFile(`${process.env.CARD_OUT}/${name.replaceAll(' ', '-')}-${format}.png`, png)
     }
+  })
+
+  it('draws a post when asked for a format it does not have', async () => {
+    mocks.club.mockResolvedValue(null)
+    mocks.profile.mockResolvedValue(player())
+    const png = Buffer.from(await (await card('?format=constructor')).arrayBuffer())
+    expect(await sharp(png).metadata()).toMatchObject({ width: 1080, height: 1350 })
   })
 
   it('answers 404 while the card is off, and is never served stale past five minutes', async () => {

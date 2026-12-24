@@ -53,7 +53,7 @@ Direction, rendered with the same `next/og` renderer the site uses: ![mockup](pl
 **Done when:** football, basketball, tennis, club, photo, no-photo, no-number, long-name and brand-new-player
 cards all render correctly in both formats, and the QR code scans from a phone.
 
-## Stage 2: making and sharing a card (M)
+## Stage 2: making and sharing a card (M) — built
 
 1. **Live preview** on "Profilim": the card changes as you pick position and number, before saving.
 2. **Share button** that opens the phone's share sheet with the image (Instagram, WhatsApp); download stays for desktop.

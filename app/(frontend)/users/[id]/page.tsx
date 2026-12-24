@@ -24,6 +24,7 @@ import { Icon } from '@/components/ui/Icon'
 import { cardFacts, cardPhotoUrl } from '@/lib/card-facts'
 import { cardQr } from '@/lib/card-qr'
 import { getPayloadClient } from '@/lib/game-queries'
+import { CARD_FORMATS } from '@/lib/player-card'
 import { getPublicProfile } from '@/lib/profile-queries'
 import { getCurrentUser } from '@/lib/session'
 import { cardClubOf } from '@/lib/teams'
@@ -44,10 +45,20 @@ const NOT_INDEXED = { index: false, follow: false }
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const profile = await loadProfile((await params).id)
   if (!profile) return { title: 'Oyunçu tapılmadı', robots: NOT_INDEXED }
+  const description = `${profile.fullName} OyunaGəl-də oyunlar təşkil edir.`
   return {
     title: profile.fullName,
-    description: `${profile.fullName} OyunaGəl-də oyunlar təşkil edir.`,
+    description,
     robots: NOT_INDEXED,
+    // A shared link shows the player's card; with no card, nothing here, so the site's own picture stays.
+    ...(cardFacts(profile, null) && {
+      openGraph: {
+        title: profile.fullName,
+        description,
+        type: 'website',
+        images: [{ url: `/api/v1/users/${profile.id}/card?format=link`, ...CARD_FORMATS.link, alt: `${profile.fullName} — OyunaGəl oyunçu kartı` }],
+      },
+    }),
   }
 }
 

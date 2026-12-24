@@ -1,33 +1,43 @@
 'use client'
 
-import { useRouter } from 'next/navigation'
-import { useId, useState } from 'react'
+import { useEffect, useId, useRef, useState, useSyncExternalStore, useTransition } from 'react'
 
+import { ProgressBar } from '@/components/games/bits'
 import detail from '@/components/games/GameDetail.module.css'
 import { buttonClass } from '@/components/ui/button'
+import { Icon } from '@/components/ui/Icon'
 import form from '@/components/ui/form.module.css'
 import { ApiError, patchJson } from '@/lib/api-client'
 import type { MyProfile } from '@/lib/api-types'
-import { CARD_POSITIONS, cardLevel, gamesToNextLevel } from '@/lib/player-card'
+import type { CardFacts } from '@/lib/card-facts'
+import { CARD_POSITIONS, cardLevel, cardSubline, gamesToNextLevel, parseCardUpdate, positionOf } from '@/lib/player-card'
+import { CardFace } from './CardFace'
+import { expireSession } from '@/lib/session-actions'
 import styles from './PlayerCard.module.css'
+
+const never = () => () => {}
+const canShareImage = () => Boolean(navigator.canShare?.({ files: [new File([], 'kart.png', { type: 'image/png' })] }))
 
 /**
  * "Oyunçu kartım" on "Profilim": the owner turns the card on and picks position, number and home
- * pitch; everything else on it (games, attendance, rating, level) the platform counts. Once saved,
- * shows the card and downloads it as an Instagram post or story.
+ * pitch; everything else on it (games, attendance, rating, level) the platform counts. The card
+ * beside the form follows every choice; once saved it can be shared or downloaded.
  */
 export function PlayerCardPanel({
   userId,
   card,
   venues,
   played,
+  preview,
 }: {
   userId: string
   card: MyProfile['card']
   venues: { id: number; name: string }[]
   played: number
+  /** The saved card's content, or null when the account's name can't go on one. */
+  preview: { facts: CardFacts; photo: string | null; logo: string | null; qr: string } | null
 }) {
-  const router = useRouter()
+  const [, startRefresh] = useTransition()
   const id = useId()
   const [enabled, setEnabled] = useState(card.enabled)
   const [position, setPosition] = useState(card.position ?? '')
@@ -35,13 +45,31 @@ export function PlayerCardPanel({
   const [arenaId, setArenaId] = useState(card.arenaId?.toString() ?? '')
   const [pending, setPending] = useState(false)
   const [status, setStatus] = useState('')
-  // Bumped after a save so the preview reloads; 0 on first render keeps server and client HTML equal.
-  const [version, setVersion] = useState(0)
-  const [savedOn, setSavedOn] = useState(card.enabled)
+  const current = `${enabled}-${position}-${number.trim()}-${arenaId}`
+  const [saved, setSaved] = useState({ on: card.enabled, choices: current })
+  const changed = saved.choices !== current
+  const [sharing, setSharing] = useState(false)
+  const [shareStatus, setShareStatus] = useState('')
+  const readyFile = useRef<{ url: string; file: File } | null>(null)
+  const canShare = useSyncExternalStore(never, canShareImage, () => false)
+
+  // The page streams in after the browser has looked for the link's #oyuncu-karti.
+  const section = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (window.location.hash === '#oyuncu-karti') section.current?.scrollIntoView()
+  }, [])
 
   const level = cardLevel(played)
   const next = gamesToNextLevel(played)
-  const image = (format: 'post' | 'story', extra = '') => `/api/v1/users/${userId}/card?format=${format}${extra}`
+  // The choices are in the address, so a saved change is never answered with the picture cached before it.
+  const image = (format: 'post' | 'story', extra = '') => `/api/v1/users/${userId}/card?format=${format}&v=${encodeURIComponent(saved.choices)}${extra}`
+
+  const typed = parseCardUpdate({ cardNumber: number.trim() })
+  const facts = preview && {
+    ...preview.facts,
+    number: typed.ok ? (typed.value.cardNumber ?? null) : null,
+    subline: cardSubline(preview.facts, positionOf(position)?.label, venues.find((venue) => String(venue.id) === arenaId)?.name),
+  }
 
   async function save() {
     setPending(true)
@@ -53,10 +81,11 @@ export function PlayerCardPanel({
         cardNumber: number.trim() ? Number(number) : null,
         cardArenaId: arenaId ? Number(arenaId) : null,
       })
-      setSavedOn(enabled)
-      setVersion(Date.now())
+      setSaved({ on: enabled, choices: current })
+      setShareStatus('')
       setStatus('Yadda saxlanıldı')
-      router.refresh()
+      // Re-renders the page too, with the card's own facts fresh.
+      startRefresh(() => expireSession())
     } catch (error) {
       setStatus(error instanceof ApiError ? error.message : 'Yadda saxlamaq alınmadı, yenidən yoxlayın')
     } finally {
@@ -64,8 +93,30 @@ export function PlayerCardPanel({
     }
   }
 
+  async function share() {
+    setSharing(true)
+    setShareStatus('')
+    try {
+      const url = image('post')
+      if (readyFile.current?.url !== url) {
+        const response = await fetch(url)
+        if (!response.ok) throw new Error(`Card image: ${response.status}`)
+        readyFile.current = { url, file: new File([await response.blob()], 'oyunagel-kart.png', { type: 'image/png' }) }
+      }
+      await navigator.share({ files: [readyFile.current.file] })
+    } catch (error) {
+      const reason = error instanceof DOMException ? error.name : ''
+      // A phone opens its share sheet only right after a tap; a slow picture can miss that, and is ready for the next one.
+      if (reason === 'NotAllowedError') setShareStatus('Kart hazırdır, paylaşmaq üçün bir də toxunun')
+      // AbortError: they closed the sheet.
+      else if (reason !== 'AbortError') setShareStatus('Kartı paylaşmaq alınmadı, yenidən yoxlayın')
+    } finally {
+      setSharing(false)
+    }
+  }
+
   return (
-    <section className={`${detail.panel} fade`} aria-labelledby={`${id}-title`}>
+    <section ref={section} id="oyuncu-karti" className={`${detail.panel} fade`} aria-labelledby={`${id}-title`}>
       <h2 id={`${id}-title`} className={detail.panelLabel}>
         Oyunçu kartım
       </h2>
@@ -122,9 +173,20 @@ export function PlayerCardPanel({
             </div>
           </div>
 
+          {preview && preview.facts.sport !== 'football' && position && <p className={styles.hint}>Mövqe yalnız futbol kartında görünür.</p>}
+          {!preview && <p className={styles.hint}>Bu ad kart üçün uyğun deyil. Profilinizdə real adınızı yazın.</p>}
+
+          <div className={styles.level}>
+            <p className={styles.levelText}>
+              <span>
+                <strong>{level.label}</strong> · {played} oyun
+              </span>
+              <span>{next ? `${next.label} üçün ${next.games} oyun qalıb` : 'Ən yüksək səviyyə'}</span>
+            </p>
+            <ProgressBar value={played} max={next ? played + next.games : played} label={next ? `${next.label} səviyyəsinə: ${played}/${played + next.games} oyun` : 'Ən yüksək səviyyə'} className={styles.levelBar} />
+          </div>
           <p className={styles.hint}>
-            Səviyyəniz: <strong>{level.label}</strong> ({played} oyun)
-            {next ? ` · ${next.label} üçün ${next.games} oyun qalıb.` : ' · ən yüksək səviyyə.'} Oyun sayını, iştirakı və reytinqi yalnız platforma hesablayır; gəlmədiyiniz və başqa heç kimin oynamadığı oyunlar sayılmır.
+            Oyun sayını, iştirakı və reytinqi yalnız platforma hesablayır; gəlmədiyiniz və başqa heç kimin oynamadığı oyunlar sayılmır.
           </p>
 
           <div className={styles.actions}>
@@ -136,22 +198,31 @@ export function PlayerCardPanel({
             </span>
           </div>
 
-          {savedOn && (
+          {saved.on && changed && <p className={styles.hint}>Dəyişiklikləri paylaşmaq üçün əvvəlcə yadda saxlayın.</p>}
+          {saved.on && preview && !changed && (
             <div className={styles.actions}>
+              {canShare && (
+                <button type="button" className={buttonClass('primary', 'md')} onClick={share} disabled={sharing}>
+                  <Icon name="share" size={18} />
+                  {sharing ? 'Hazırlanır…' : 'Kartı paylaş'}
+                </button>
+              )}
               <a className={buttonClass('outlinePrimary', 'md')} href={image('post', '&download=1')} download>
                 Instagram post (1080×1350)
               </a>
               <a className={buttonClass('outlinePrimary', 'md')} href={image('story', '&download=1')} download>
                 Story (1080×1920)
               </a>
+              <span className={styles.hint} aria-live="polite">
+                {shareStatus}
+              </span>
             </div>
           )}
         </div>
 
-        {savedOn && (
-          <div className={styles.preview}>
-            {/* eslint-disable-next-line @next/next/no-img-element -- a generated PNG, never resized by next/image */}
-            <img src={image('post', `&v=${version}`)} alt="Oyunçu kartınızın önizləməsi" width={1080} height={1350} />
+        {preview && facts && (
+          <div className={styles.face} role="img" aria-label="Oyunçu kartınızın önizləməsi">
+            <CardFace facts={facts} ball={`/icons/sport-${facts.sport}.webp`} photo={preview.photo} logo={preview.logo} qr={preview.qr} />
           </div>
         )}
       </div>

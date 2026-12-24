@@ -1,9 +1,14 @@
 import { reliabilityPercent } from '@/lib/attendance'
-import { cardLevel, isCleanName } from '@/lib/player-card'
+import { cardLevel, cardSubline, isCleanName } from '@/lib/player-card'
 import type { getPublicProfile } from '@/lib/profile-queries'
 import type { cardClubOf } from '@/lib/teams'
 
-type Profile = NonNullable<Awaited<ReturnType<typeof getPublicProfile>>>
+type PublicProfile = NonNullable<Awaited<ReturnType<typeof getPublicProfile>>>
+/** The parts of a profile a card is made of, so "Profilim" can build one before it is switched on. */
+type Profile = Pick<PublicProfile, 'fullName' | 'initials' | 'card' | 'elo' | 'reliability' | 'mvpVotes'> & {
+  stats: Pick<PublicProfile['stats'], 'cardGames' | 'playedBySport'>
+  record: Pick<PublicProfile['record'], 'form'>
+}
 type Club = Awaited<ReturnType<typeof cardClubOf>>
 
 /**
@@ -18,8 +23,7 @@ export function cardFacts(profile: Profile, club: Club) {
   const most = [...profile.stats.playedBySport].sort((a, b) => b.playedCount - a.playedCount)[0]
   const main = elo ?? (most.playedCount > 0 ? most : null)
   const sport = main?.sport ?? 'football'
-  // Positions are football ones.
-  const role = (sport === 'football' && profile.card.position?.label) || main?.label
+  const sportLabel = main?.label ?? null
   const played = profile.stats.cardGames
 
   return {
@@ -28,9 +32,10 @@ export function cardFacts(profile: Profile, club: Club) {
     initials: profile.initials,
     number: profile.card.number,
     sport,
+    sportLabel,
     rating: elo?.rating ?? null,
     level: cardLevel(played),
-    subline: [role, profile.card.arena].filter(Boolean).join(' · '),
+    subline: cardSubline({ sport, sportLabel }, profile.card.position?.label, profile.card.arena),
     stats: [
       { value: String(played), label: 'Oyun' },
       { value: profile.reliability ? `${reliabilityPercent(profile.reliability)}%` : '—', label: 'İştirak' },

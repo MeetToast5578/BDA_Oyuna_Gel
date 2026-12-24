@@ -261,7 +261,7 @@ async function recordAndClubs(payload: Payload, userId: number) {
 /** The signed-in user's own profile: identity, counts and stats in one request. */
 export async function getMyProfile(userId: number, now = new Date()) {
   const payload = await getPayloadClient()
-  const [user, { counts, cardGames, bySport }, byMonth, results, attended, played] = await Promise.all([
+  const [user, { counts, cardGames, bySport }, byMonth, results, attended, played, mvpVotes] = await Promise.all([
     payload.findByID({
       collection: 'users',
       id: userId,
@@ -274,6 +274,7 @@ export async function getMyProfile(userId: number, now = new Date()) {
     recordAndClubs(payload, userId),
     reliability(payload, userId),
     playedHistory(payload, userId, now),
+    mvpVotesFor((payload.db as unknown as PostgresAdapter).drizzle, userId),
   ])
   if (!user) return null
 
@@ -295,6 +296,8 @@ export async function getMyProfile(userId: number, now = new Date()) {
       number: user.cardNumber ?? null,
       arenaId: relationId(user.cardArena),
     },
+    /** Votes for them as best of a game, shown on the card. */
+    mvpVotes,
     avatarUrl: userAvatarUrl(user),
     memberSince: user.createdAt,
     memberSinceLabel: formatBakuMonthYear(user.createdAt),
