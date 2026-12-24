@@ -25,11 +25,11 @@ describe.skipIf(!process.env.DATABASE_URL)('cards in lists (Postgres)', () => {
   beforeAll(async () => {
     const { getPayload } = await import('payload')
     payload = await getPayload({ config: (await import('@/payload.config')).default })
-    const user = async (name: string, card: object = {}) =>
-      (await payload.create({ collection: 'users', overrideAccess: true, data: { email: `cards-${suffix}-${name}@oyunagel.test`, password: 'cards-test-password', fullName: `${name} Kartlı`, ...card } })).id
-    on = await user('Açıq', { cardEnabled: true, cardPosition: 'fwd', cardNumber: 10 })
-    off = await user('Bağlı', { cardNumber: 7 })
-    third = await user('Üçüncü')
+    const user = async (key: string, name: string, card: object = {}) =>
+      (await payload.create({ collection: 'users', overrideAccess: true, data: { email: `cards-${suffix}-${key}@oyunagel.test`, password: 'cards-test-password', fullName: `${name} Kartlı`, ...card } })).id
+    on = await user('on', 'Açıq', { cardEnabled: true, cardPosition: 'fwd', cardNumber: 10 })
+    off = await user('off', 'Bağlı', { cardNumber: 7 })
+    third = await user('third', 'Üçüncü')
     arenaId = (await payload.create({ collection: 'arenas', overrideAccess: true, data: { name: `Cards Arena ${suffix}`, location: 'Bakı', city: 'baku' } })).id
     clubId = (await payload.create({ collection: 'teams', overrideAccess: true, data: { name: `Cards Club ${suffix}`, sport: 'football', members: [on, off], cardColor: '#0b5d3b' } })).id
 
